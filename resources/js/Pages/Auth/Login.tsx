@@ -1,0 +1,242 @@
+﻿import InputError from "@/Components/InputError";
+import { Button } from "@/Components/ui/button";
+import { Head, Link, useForm } from "@inertiajs/react";
+import {
+    Eye,
+    LockKeyhole,
+    ShieldCheck,
+    Sparkles,
+    UserCircle2,
+} from "lucide-react";
+import { FormEventHandler } from "react";
+
+export default function Login({
+    status,
+    canResetPassword,
+}: {
+    status?: string;
+    canResetPassword: boolean;
+}) {
+    const { data, setData, post, processing, errors, reset } = useForm({
+        login: "",
+        password: "",
+        remember: false,
+    });
+
+    const submit: FormEventHandler = (e) => {
+        e.preventDefault();
+
+        post(route("login"), {
+            onFinish: () => reset("password"),
+        });
+    };
+
+    const inputClassName =
+        "h-12 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white shadow-sm outline-none transition placeholder:text-slate-500 focus:border-emerald-400/50 focus:ring-2 focus:ring-emerald-400/20";
+
+    return (
+        <>
+            <Head title="Log in" />
+
+            <div className="app-theme-shell">
+                <div className="app-theme-glow" />
+                <div className="app-theme-grid" />
+
+                <div className="relative flex items-center min-h-screen px-4 py-8 mx-auto max-w-7xl sm:px-6 lg:px-8">
+                    <div className="grid w-full overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl lg:grid-cols-[1.1fr_0.9fr]">
+                        <section className="flex-col justify-between hidden p-10 border-b border-white/10 lg:flex lg:border-b-0 lg:border-r">
+                            <div>
+                                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-1.5 text-sm font-medium text-emerald-200">
+                                    <Sparkles className="w-4 h-4" />
+                                    Modern workspace access
+                                </div>
+
+                                <div className="max-w-xl mt-8">
+                                    <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
+                                        Welcome back to EmOne System
+                                    </h1>
+                                    <p className="mt-4 text-base leading-7 text-slate-300 xl:text-lg">
+                                        Sign in to manage operations, monitor
+                                        activity, and keep your workflow moving
+                                        with a cleaner, faster experience.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid gap-4 xl:grid-cols-3">
+                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
+                                    <ShieldCheck className="w-5 h-5 text-emerald-300" />
+                                    <p className="mt-3 text-sm font-medium text-white">
+                                        Secure access
+                                    </p>
+                                    <p className="mt-1 text-sm text-slate-400">
+                                        Protected sign-in for your team and
+                                        business data.
+                                    </p>
+                                </div>
+                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
+                                    <UserCircle2 className="w-5 h-5 text-sky-300" />
+                                    <p className="mt-3 text-sm font-medium text-white">
+                                        Unified login
+                                    </p>
+                                    <p className="mt-1 text-sm text-slate-400">
+                                        Use your email or username for faster
+                                        access.
+                                    </p>
+                                </div>
+                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
+                                    <Eye className="w-5 h-5 text-violet-300" />
+                                    <p className="mt-3 text-sm font-medium text-white">
+                                        Clear interface
+                                    </p>
+                                    <p className="mt-1 text-sm text-slate-400">
+                                        Focused layout designed for speed and
+                                        clarity.
+                                    </p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
+                            <div className="w-full max-w-md">
+                                <div className="mb-8 lg:hidden">
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-emerald-200">
+                                        <Sparkles className="h-3.5 w-3.5" />
+                                        EmOne System
+                                    </div>
+                                </div>
+
+                                <div className="p-6 border shadow-2xl rounded-3xl border-white/10 bg-slate-900/70 shadow-black/20 backdrop-blur sm:p-8">
+                                    <div>
+                                        <p className="text-sm font-medium uppercase tracking-[0.25em] text-emerald-300">
+                                            Welcome back
+                                        </p>
+                                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">
+                                            Sign in to your account
+                                        </h2>
+                                        <p className="mt-2 text-sm leading-6 text-slate-400">
+                                            Access your dashboard with your
+                                            email or username and password.
+                                        </p>
+                                    </div>
+
+                                    {status && (
+                                        <div className="px-4 py-3 mt-6 text-sm border rounded-2xl border-emerald-400/20 bg-emerald-400/10 text-emerald-200">
+                                            {status}
+                                        </div>
+                                    )}
+
+                                    <form
+                                        onSubmit={submit}
+                                        className="mt-8 space-y-5"
+                                    >
+                                        <div className="space-y-2">
+                                            <label
+                                                htmlFor="login"
+                                                className="text-sm font-medium text-slate-200"
+                                            >
+                                                Email or Username
+                                            </label>
+                                            <div className="relative">
+                                                <UserCircle2 className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-slate-500" />
+                                                <input
+                                                    id="login"
+                                                    type="text"
+                                                    name="login"
+                                                    value={data.login}
+                                                    autoComplete="username"
+                                                    autoFocus
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            "login",
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    className={inputClassName}
+                                                    placeholder="Enter your email or username"
+                                                />
+                                            </div>
+                                            <InputError
+                                                message={errors.login}
+                                                className="mt-2"
+                                            />
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between gap-4">
+                                                <label
+                                                    htmlFor="password"
+                                                    className="text-sm font-medium text-slate-200"
+                                                >
+                                                    Password
+                                                </label>
+                                                {canResetPassword && (
+                                                    <Link
+                                                        href={route(
+                                                            "password.request",
+                                                        )}
+                                                        className="text-sm font-medium transition text-emerald-300 hover:text-emerald-200"
+                                                    >
+                                                        Forgot password?
+                                                    </Link>
+                                                )}
+                                            </div>
+                                            <div className="relative">
+                                                <LockKeyhole className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-slate-500" />
+                                                <input
+                                                    id="password"
+                                                    type="password"
+                                                    name="password"
+                                                    value={data.password}
+                                                    autoComplete="current-password"
+                                                    onChange={(e) =>
+                                                        setData(
+                                                            "password",
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    className={inputClassName}
+                                                    placeholder="Enter your password"
+                                                />
+                                            </div>
+                                            <InputError
+                                                message={errors.password}
+                                                className="mt-2"
+                                            />
+                                        </div>
+
+                                        <label className="flex items-center gap-3 px-4 py-3 text-sm transition border rounded-xl border-white/10 bg-white/5 text-slate-300 hover:bg-white/10">
+                                            <input
+                                                type="checkbox"
+                                                name="remember"
+                                                checked={data.remember}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        "remember",
+                                                        e.target.checked,
+                                                    )
+                                                }
+                                                className="w-4 h-4 bg-transparent rounded border-white/20 text-emerald-500 focus:ring-emerald-400"
+                                            />
+                                            Keep me signed in on this device
+                                        </label>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full h-12 text-base font-semibold text-white rounded-xl bg-emerald-500 hover:bg-emerald-400"
+                                        >
+                                            {processing
+                                                ? "Signing in..."
+                                                : "Sign in"}
+                                        </Button>
+                                    </form>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </>
+    );
+}
