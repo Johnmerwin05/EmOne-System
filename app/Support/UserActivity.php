@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AttendanceLog;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+class UserActivity
+{
+    public static function resolveTimezone(?User $user): string
+    {
+        return SystemTimezone::current() ?: ($user?->employee?->standard_timezone ?: 'UTC');
+    }
+
+    public static function activeLog(User $user): ?AttendanceLog
+    {
+        return AttendanceLog::query()
+            ->where('user_id', $user->id)
+            ->whereNull('clock_out_at_utc')
+            ->latest('clock_in_at_utc')
+            ->first();
+    }
+
+    public static function todayLog(User $user, string $timezone): ?AttendanceLog
+    {
+        return AttendanceLog::query()
+            ->where('user_id', $user->id)
+            ->where('attendance_date', CarbonImmutable::now($timezone)->toDateString())
+            ->latest('clock_in_at_utc')
+            ->first();
+    }
+
+    public static function dashboardPayload(User $user): array
+    {
+        $user->loadMissing('employee', 'roles');
+
+        $timezone = self::resolveTimezone($user);
+        $nowLocal = CarbonImmutable::now($timezone);
+        $today = $nowLocal->toDateString();
+        $weekStartUtc = $nowLocal->startOfWeek()->setTimezone('UTC');
+        $monthStartUtc = $nowLocal->startOfMonth()->setTimezone('UTC');
+
+        $recentLogs = AttendanceLog::query()
+            ->where('user_id', $user->id)
+            ->latest('clock_in_at_utc')
+            ->limit(10)
+            ->get();
+
+        $activeLog = $recentLogs->first(fn (AttendanceLog $log) => $log->clock_out_at_utc === null)
+            ?? self::activeLog($user);
+        $todayLog = $recentLogs->first(fn (AttendanceLog $log) => optional($log->attendance_date)->format('Y-m-d') === $today)
+            ?? self::todayLog($user, $timezone);
+        $hasCompletedAttendanceToday = (bool) ($todayLog && $todayLog->clock_in_at_utc && $todayLog->clock_out_at_utc);
+
+        $weekMinutes = (int) AttendanceLog::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('clock_out_at_utc')
+            ->where('clock_in_at_utc', '>=', $weekStartUtc->toDateTimeString())
+            ->sum('worked_minutes');
+
+        $monthAttendanceDays = (int) AttendanceLog::query()
+            ->where('user_id', $user->id)
+            ->where('clock_in_at_utc', '>=', $monthStartUtc->toDateTimeString())
+            ->count();
+
+        $canClockOut = (bool) $activeLog;
+        $canClockIn = ! $canClockOut && ! $hasCompletedAttendanceToday;
+
+        return [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'roles' => $user->getRoleNames()->values(),
+            ],
+            'employee' => $user->employee ? [
+                'employee_code' => $user->employee->employee_code,
+                'full_name' => $user->employee->full_name,
+                'department' => $user->employee->department,
+                'section' => $user->employee->section,
+                'position' => $user->employee->position,
+                'employment_status' => $user->employee->employment_status,
+                'hire_date' => optional($user->employee->hire_date)->format('Y-m-d'),
+                'standard_timezone' => $user->employee->standard_timezone,
+                'sick_leave_balance' => $user->employee->sick_leave_balance !== null ? (float) $user->employee->sick_leave_balance : 0.0,
+                'vacation_leave_balance' => $user->employee->vacation_leave_balance !== null ? (float) $user->employee->vacation_leave_balance : 0.0,
+            ] : null,
+            'clock' => [
+                'timezone' => $timezone,
+                'server_time' => $nowLocal->toIso8601String(),
+                'attendance_date' => $today,
+                'is_clocked_in' => (bool) $activeLog,
+                'has_completed_attendance_today' => $hasCompletedAttendanceToday,
+                'can_clock_in' => $canClockIn,
+                'can_clock_out' => $canClockOut,
+                'active_log_id' => $activeLog?->id,
+                'status_label' => $activeLog ? 'Clocked in' : ($hasCompletedAttendanceToday ? 'Completed today' : 'Clocked out'),
+                'status_message' => $activeLog
+                    ? 'You are currently clocked in.'
+                    : ($hasCompletedAttendanceToday ? 'You have already completed your attendance for today.' : 'You are currently clocked out.'),
+                'last_clock_in' => optional($activeLog?->clock_in_local)->toIso8601String()
+                    ?? optional($recentLogs->first()?->clock_in_local)->toIso8601String(),
+                'last_clock_out' => optional($recentLogs->first(fn (AttendanceLog $log) => $log->clock_out_at_utc !== null)?->clock_out_local)->toIso8601String(),
+            ],
+            'metrics' => [
+                'week_worked_minutes' => $weekMinutes,
+                'month_attendance_days' => $monthAttendanceDays,
+                'recent_activity_count' => $recentLogs->count(),
+            ],
+            'attendance_logs' => $recentLogs->map(function (AttendanceLog $log) {
+                return [
+                    'id' => $log->id,
+                    'attendance_date' => optional($log->attendance_date)->format('Y-m-d'),
+                    'timezone' => $log->timezone,
+                    'clock_in_at' => optional($log->clock_in_local)->toIso8601String(),
+                    'clock_out_at' => optional($log->clock_out_local)->toIso8601String(),
+                    'worked_minutes' => $log->worked_minutes,
+                    'status' => $log->clock_out_at_utc ? 'completed' : 'active',
+                ];
+            })->values(),
+        ];
+    }
+}

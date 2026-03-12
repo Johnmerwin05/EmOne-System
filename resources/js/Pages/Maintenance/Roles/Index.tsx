@@ -1,0 +1,158 @@
+// @ts-nocheck
+import { Head, Link } from "@inertiajs/react";
+import { Edit3, LoaderCircle, RefreshCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/Components/ui/alert-dialog";
+import { Button } from "@/Components/ui/button";
+import { Input } from "@/Components/ui/input";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/Components/ui/pagination";
+import { toast } from "@/Components/ui/sonner";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/Components/ui/table";
+import { buildPagination } from "@/lib/pagination";
+import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
+import { deleteRole, fetchRoles } from "@/services/roles";
+import type { PaginationMeta } from "@/types/pagination";
+import type { Role, RoleFilterValues } from "@/types/role";
+
+const initialFilters: RoleFilterValues = { search: "" };
+const initialMeta: PaginationMeta = {
+    current_page: 1,
+    last_page: 1,
+    per_page: 10,
+    total: 0,
+    from: null,
+    to: null,
+};
+
+export default function RoleIndexPage() {
+    const [roles, setRoles] = useState<Role[]>([]);
+    const [filters, setFilters] = useState(initialFilters);
+    const [meta, setMeta] = useState(initialMeta);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [deleting, setDeleting] = useState<Role | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
+
+    useEffect(() => {
+        const timeout = window.setTimeout(() => {
+            void loadRoles(meta.current_page);
+        }, 250);
+
+        return () => window.clearTimeout(timeout);
+    }, [filters.search, meta.current_page]);
+
+    const loadRoles = async (targetPage = 1) => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await fetchRoles({ ...filters, page: targetPage, per_page: 10 });
+            setRoles(response.data);
+            setMeta(response.meta);
+        } catch {
+            setError("Unable to load roles right now.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const paginationItems = useMemo(() => buildPagination(meta.current_page, meta.last_page), [meta.current_page, meta.last_page]);
+    const totalUsers = useMemo(() => roles.reduce((count, role) => count + (role.users_count ?? 0), 0), [roles]);
+
+    const confirmDelete = async () => {
+        if (!deleting) {
+            return;
+        }
+
+        try {
+            setDeletingId(deleting.id);
+            await deleteRole(deleting.id);
+            toast.success("Role deleted", { description: "The role was removed from the access control list." });
+            setDeleting(null);
+
+            const nextPage = roles.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
+            if (nextPage !== meta.current_page) {
+                setMeta((current) => ({ ...current, current_page: nextPage }));
+                return;
+            }
+
+            await loadRoles(nextPage);
+        } catch (deleteError: any) {
+            const message = deleteError?.response?.data?.errors?.role?.[0] || "The role could not be removed.";
+            setError(message);
+            toast.error("Delete failed", { description: message });
+        } finally {
+            setDeletingId(null);
+        }
+    };
+
+    return (
+        <ManagementWorkspaceShell title="Roles" description="Manage system roles using the same table, sticky actions, and dark workspace shell used across the HRIS pages." eyebrow="System management" breadcrumb={["System", "Roles"]}>
+            <Head title="Roles" />
+
+            <section className="grid gap-4 xl:grid-cols-3">
+                <SectionCard><p className="text-sm text-slate-400">Roles in system</p><p className="mt-3 text-3xl font-semibold text-white">{meta.total}</p></SectionCard>
+                <SectionCard><p className="text-sm text-slate-400">Users assigned on current page</p><p className="mt-3 text-3xl font-semibold text-white">{totalUsers}</p></SectionCard>
+                <SectionCard><div className="flex items-center justify-between gap-4"><div><p className="text-sm text-slate-400">Permission-enabled roles</p><p className="mt-3 text-3xl font-semibold text-white">{roles.filter((role) => (role.permissions_count ?? 0) > 0).length}</p></div><div className="rounded-2xl border border-white/10 bg-white/5 p-3"><ShieldCheck className="h-5 w-5 text-sky-300" /></div></div></SectionCard>
+            </section>
+
+            <SectionCard className="p-0">
+                <div className="border-b border-white/10 p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div><h2 className="text-xl font-semibold text-white">Role directory</h2><p className="mt-1 text-sm text-slate-400">Create and update roles used by the EmOne access model.</p></div>
+                        <div className="flex gap-2">
+                            <Link href="/maintenance/roles/create"><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add role</Button></Link>
+                            <Button type="button" variant="outline" onClick={() => void loadRoles(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+                        </div>
+                    </div>
+
+                    <div className="mt-4 max-w-xl">
+                        <Input value={filters.search} onChange={(event) => { setFilters({ search: event.target.value }); setMeta((current) => ({ ...current, current_page: 1 })); }} placeholder="Search roles by name" className="h-11 rounded-2xl border-white/10 bg-slate-950/50 text-white placeholder:text-slate-500" />
+                    </div>
+                </div>
+
+                {error ? <div className="px-5 pt-5"><div className="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{error}</div></div> : null}
+
+                <div className="px-5 pb-2">
+                    <Table className="border-separate border-spacing-y-3 text-left">
+                        <TableHeader><TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500"><TableHead className="px-4 py-2 font-medium text-slate-500">Role</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Users</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Permissions</TableHead><TableHead className="px-4 py-2 text-right font-medium text-slate-500">Actions</TableHead></TableRow></TableHeader>
+                        <TableBody>
+                            {loading ? <TableRow className="border-transparent"><TableCell colSpan={4} className="px-4 py-16 text-center text-slate-400"><div className="flex items-center justify-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />Loading roles...</div></TableCell></TableRow> : roles.length === 0 ? <TableRow className="border-transparent"><TableCell colSpan={4} className="px-4 py-16 text-center text-slate-400">No roles found.</TableCell></TableRow> : roles.map((role) => <TableRow key={role.id} className="overflow-hidden border-transparent"><TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{role.name}</div></TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{role.users_count ?? 0}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{role.permissions_count ?? 0}</TableCell><TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/maintenance/roles/${role.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(role)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell></TableRow>)}
+                        </TableBody>
+                    </Table>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4"><p className="text-sm text-slate-400">Showing {meta.from ?? 0} to {meta.to ?? 0} of {meta.total} roles.</p><Pagination><PaginationContent><PaginationItem><PaginationPrevious href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page > 1) { setMeta((current) => ({ ...current, current_page: current.current_page - 1 })); } }} className={meta.current_page === 1 ? 'pointer-events-none opacity-50' : ''} /></PaginationItem>{paginationItems.map((item, index) => <PaginationItem key={`${item}-${index}`}>{item === 'ellipsis' ? <PaginationEllipsis /> : <PaginationLink href="#" isActive={item === meta.current_page} onClick={(event) => { event.preventDefault(); setMeta((current) => ({ ...current, current_page: item })); }}>{item}</PaginationLink>}</PaginationItem>)}<PaginationItem><PaginationNext href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page < meta.last_page) { setMeta((current) => ({ ...current, current_page: current.current_page + 1 })); } }} className={meta.current_page === meta.last_page ? 'pointer-events-none opacity-50' : ''} /></PaginationItem></PaginationContent></Pagination></div>
+            </SectionCard>
+
+            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
+                <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete role?</AlertDialogTitle><AlertDialogDescription>This action removes the role if it is not assigned to any users.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+            </AlertDialog>
+        </ManagementWorkspaceShell>
+    );
+}

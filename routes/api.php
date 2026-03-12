@@ -1,0 +1,32 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DepartmentController;
+use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\PositionController;
+use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SectionController;
+use App\Http\Controllers\Api\SystemSettingController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('guest');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/auth/user', [AuthController::class, 'user']);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+});
+
+Route::middleware(['web', 'auth'])
+    ->name('api.')
+    ->group(function () {
+        Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
+        Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
+        Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
+        Route::apiResource('employees', EmployeeController::class);
+        Route::apiResource('departments', DepartmentController::class);
+        Route::apiResource('sections', SectionController::class);
+        Route::apiResource('positions', PositionController::class);
+        Route::apiResource('roles', RoleController::class);
+        Route::apiResource('users', UserController::class);
+    });
