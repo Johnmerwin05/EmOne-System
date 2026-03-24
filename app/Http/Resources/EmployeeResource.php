@@ -25,8 +25,6 @@ class EmployeeResource extends JsonResource
             'standard_timezone' => $this->standard_timezone,
             'hire_date' => optional($this->hire_date)->format('Y-m-d'),
             'salary' => $this->salary !== null ? (float) $this->salary : null,
-            'sick_leave_balance' => $this->sick_leave_balance !== null ? (float) $this->sick_leave_balance : 0,
-            'vacation_leave_balance' => $this->vacation_leave_balance !== null ? (float) $this->vacation_leave_balance : 0,
             'address' => $this->address,
             'notes' => $this->notes,
             'user' => $this->whenLoaded('user', fn () => $this->user ? [

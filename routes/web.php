@@ -3,6 +3,8 @@
 use App\Http\Controllers\ClockController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
+use App\Http\Controllers\LeaveTypePageController;
+use App\Http\Controllers\PortalLeaveRequestPageController;
 use App\Http\Controllers\PortalDashboardController;
 use App\Http\Controllers\PositionPageController;
 use App\Http\Controllers\ProfileController;
@@ -17,6 +19,7 @@ Route::get('/', PortalDashboardController::class)
     ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/portal', PortalDashboardController::class)->name('portal.dashboard');
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
     Route::post('/clock/in', [ClockController::class, 'clockIn'])->name('clock.in');
     Route::post('/clock/out', [ClockController::class, 'clockOut'])->name('clock.out');
@@ -29,6 +32,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [EmployeePageController::class, 'index'])->name('index');
         Route::get('/create', [EmployeePageController::class, 'create'])->name('create');
         Route::get('/{employee}/edit', [EmployeePageController::class, 'edit'])->name('edit');
+    });
+
+    Route::prefix('/portal/leave-request')->name('portal.leave-requests.')->group(function () {
+        Route::get('/', [PortalLeaveRequestPageController::class, 'index'])->name('index');
+        Route::get('/create', [PortalLeaveRequestPageController::class, 'create'])->name('create');
+        Route::get('/{leaveRequest}/edit', [PortalLeaveRequestPageController::class, 'edit'])->name('edit');
+    });
+
+    Route::prefix('/hris/leaves')->name('leave-types.')->group(function () {
+        Route::get('/', [LeaveTypePageController::class, 'index'])->name('index');
+        Route::get('/{leaveType}/edit', [LeaveTypePageController::class, 'edit'])->name('edit');
     });
 
     Route::prefix('/hris/departments')->name('departments.')->group(function () {
@@ -60,7 +74,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/create', [UserPageController::class, 'create'])->name('create');
         Route::get('/{user}/edit', [UserPageController::class, 'edit'])->name('edit');
     });
-
     Route::get('/maintenance/settings', [SystemSettingPageController::class, 'edit'])->name('settings.edit');
 });
 

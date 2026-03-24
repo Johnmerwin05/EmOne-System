@@ -12,16 +12,20 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
-import type { EmployeeFilterValues, EmployeeFormValues } from "@/types/employee";
+import type {
+    EmployeeFilterValues,
+    EmployeeFormValues,
+} from "@/types/employee";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
 
 export const ALL_DEPARTMENTS_VALUE = "__all_departments__";
 export const ALL_SECTIONS_VALUE = "__all_sections__";
 
 export const EMPLOYMENT_STATUSES = [
-    { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
+    { value: "regular", label: "Regular" },
     { value: "probation", label: "Probation" },
+    { value: "contractual", label: "Contractual" },
+    { value: "awol", label: "Awol" },
     { value: "resigned", label: "Resigned" },
     { value: "terminated", label: "Terminated" },
 ];
@@ -36,12 +40,10 @@ export const emptyEmployeeForm: EmployeeFormValues = {
     department: "",
     section: "",
     position: "",
-    employment_status: "active",
+    employment_status: "regular",
     standard_timezone: "UTC",
     hire_date: "",
     salary: "",
-    sick_leave_balance: "0",
-    vacation_leave_balance: "0",
     address: "",
     notes: "",
     create_account: false,
@@ -54,7 +56,9 @@ export const emptyEmployeeForm: EmployeeFormValues = {
     role_id: "",
 };
 
-export function buildEmployeeForm(values?: Partial<EmployeeFormValues> | null): EmployeeFormValues {
+export function buildEmployeeForm(
+    values?: Partial<EmployeeFormValues> | null,
+): EmployeeFormValues {
     return {
         ...emptyEmployeeForm,
         ...values,
@@ -78,7 +82,19 @@ export function employmentStatusTone(status: string): string {
     }
 }
 
-export function EmployeeWorkspaceShell({ title, description, breadcrumb, children, contentClassName }: { title: string; description: string; breadcrumb: string[]; children: React.ReactNode; contentClassName?: string; }) {
+export function EmployeeWorkspaceShell({
+    title,
+    description,
+    breadcrumb,
+    children,
+    contentClassName,
+}: {
+    title: string;
+    description: string;
+    breadcrumb: string[];
+    children: React.ReactNode;
+    contentClassName?: string;
+}) {
     return (
         <ManagementWorkspaceShell
             title={title}
@@ -92,29 +108,91 @@ export function EmployeeWorkspaceShell({ title, description, breadcrumb, childre
     );
 }
 
-export function EmployeeFilters({ filters, departmentOptions, sectionOptions, onSearchChange, onDepartmentChange, onSectionChange }: { filters: EmployeeFilterValues; departmentOptions: string[]; sectionOptions: string[]; onSearchChange: (value: string) => void; onDepartmentChange: (value: string) => void; onSectionChange: (value: string) => void; }) {
+export function EmployeeFilters({
+    filters,
+    departmentOptions,
+    sectionOptions,
+    onSearchChange,
+    onDepartmentChange,
+    onSectionChange,
+}: {
+    filters: EmployeeFilterValues;
+    departmentOptions: string[];
+    sectionOptions: string[];
+    onSearchChange: (value: string) => void;
+    onDepartmentChange: (value: string) => void;
+    onSectionChange: (value: string) => void;
+}) {
     return (
         <div className="grid gap-3 xl:grid-cols-[1.2fr_0.6fr_0.6fr]">
             <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 pointer-events-none text-slate-500" />
-                <Input value={filters.search} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search by employee ID or employee name" className="h-11 rounded-2xl border-white/10 bg-slate-950/50 pl-10 text-white placeholder:text-slate-500" />
+                <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-slate-500" />
+                <Input
+                    value={filters.search}
+                    onChange={(event) => onSearchChange(event.target.value)}
+                    placeholder="Search by employee ID or employee name"
+                    className="pl-10 text-white h-11 rounded-2xl border-white/10 bg-slate-950/50 placeholder:text-slate-500"
+                />
             </div>
-            <Select value={filters.department || undefined} onValueChange={(value) => onDepartmentChange(value === ALL_DEPARTMENTS_VALUE ? "" : value)}>
-                <SelectTrigger><SelectValue placeholder="All departments" /></SelectTrigger>
-                <SelectContent><SelectItem value={ALL_DEPARTMENTS_VALUE}>All departments</SelectItem>{departmentOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+            <Select
+                value={filters.department || undefined}
+                onValueChange={(value) =>
+                    onDepartmentChange(
+                        value === ALL_DEPARTMENTS_VALUE ? "" : value,
+                    )
+                }
+            >
+                <SelectTrigger>
+                    <SelectValue placeholder="All departments" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={ALL_DEPARTMENTS_VALUE}>
+                        All departments
+                    </SelectItem>
+                    {departmentOptions.map((item) => (
+                        <SelectItem key={item} value={item}>
+                            {item}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
             </Select>
-            <Select value={filters.section || undefined} onValueChange={(value) => onSectionChange(value === ALL_SECTIONS_VALUE ? "" : value)}>
-                <SelectTrigger><SelectValue placeholder="All sections" /></SelectTrigger>
-                <SelectContent><SelectItem value={ALL_SECTIONS_VALUE}>All sections</SelectItem>{sectionOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+            <Select
+                value={filters.section || undefined}
+                onValueChange={(value) =>
+                    onSectionChange(value === ALL_SECTIONS_VALUE ? "" : value)
+                }
+            >
+                <SelectTrigger>
+                    <SelectValue placeholder="All sections" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={ALL_SECTIONS_VALUE}>
+                        All sections
+                    </SelectItem>
+                    {sectionOptions.map((item) => (
+                        <SelectItem key={item} value={item}>
+                            {item}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
             </Select>
         </div>
     );
 }
 
-export function PrimaryCreateButton({ href, label }: { href: string; label: string; }) {
+export function PrimaryCreateButton({
+    href,
+    label,
+}: {
+    href: string;
+    label: string;
+}) {
     return (
         <Link href={href}>
-            <Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400"><Plus className="h-4 w-4" />{label}</Button>
+            <Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">
+                <Plus className="w-4 h-4" />
+                {label}
+            </Button>
         </Link>
     );
 }

@@ -13,7 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { generateUsernameSuggestionsFromName } from "@/lib/account-identity";
 import type { UsernameAvailabilityState } from "@/lib/account-identity";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
@@ -258,14 +258,34 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
             };
 
             if (isEdit && user?.id) {
-                await updateUser(user.id, payload);
-                toast.success("User updated", {
-                    description: "The EmOne account was saved.",
+                await toast.promise(updateUser(user.id, payload), {
+                    loading: {
+                        title: "Saving user",
+                        description: "Updating the EmOne account.",
+                    },
+                    success: {
+                        title: "User updated",
+                        description: "The EmOne account was saved.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The user could not be saved.",
+                    },
                 });
             } else {
-                await createUser(payload);
-                toast.success("User created", {
-                    description: "The EmOne account is ready for login.",
+                await toast.promise(createUser(payload), {
+                    loading: {
+                        title: "Creating user",
+                        description: "Provisioning the EmOne account.",
+                    },
+                    success: {
+                        title: "User created",
+                        description: "The EmOne account is ready for login.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The user could not be saved.",
+                    },
                 });
             }
 
@@ -278,9 +298,6 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
                 });
             } else {
                 setFormError("Unable to save the user right now.");
-                toast.error("Save failed", {
-                    description: "The user could not be saved.",
-                });
             }
         } finally {
             setSubmitting(false);

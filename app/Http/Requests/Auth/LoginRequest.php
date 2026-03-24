@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +50,18 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'login' => trans('auth.failed'),
+            ]);
+        }
+
+        /** @var User|null $user */
+        $user = Auth::user();
+        $employmentStatus = strtolower((string) $user?->loadMissing('employee')->employee?->employment_status);
+
+        if (in_array($employmentStatus, ['awol', 'resigned', 'terminated'], true)) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'login' => 'Your account is no longer active. Please contact the administrator.',
             ]);
         }
 

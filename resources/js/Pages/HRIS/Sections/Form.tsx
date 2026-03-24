@@ -4,7 +4,7 @@ import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import {
     Select,
@@ -72,14 +72,34 @@ export default function SectionFormPage({ mode, section }: SectionFormProps) {
 
         try {
             if (isEdit && section?.id) {
-                await updateSection(section.id, form);
-                toast.success("Section updated", {
-                    description: "The section master record was saved.",
+                await toast.promise(updateSection(section.id, form), {
+                    loading: {
+                        title: "Saving section",
+                        description: "Updating the section master record.",
+                    },
+                    success: {
+                        title: "Section updated",
+                        description: "The section master record was saved.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The section could not be saved.",
+                    },
                 });
             } else {
-                await createSection(form);
-                toast.success("Section created", {
-                    description: "The section is now available in employee forms.",
+                await toast.promise(createSection(form), {
+                    loading: {
+                        title: "Creating section",
+                        description: "Adding the section to employee forms.",
+                    },
+                    success: {
+                        title: "Section created",
+                        description: "The section is now available in employee forms.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The section could not be saved.",
+                    },
                 });
             }
 
@@ -92,9 +112,6 @@ export default function SectionFormPage({ mode, section }: SectionFormProps) {
                 });
             } else {
                 setFormError("Unable to save the section right now.");
-                toast.error("Save failed", {
-                    description: "The section could not be saved.",
-                });
             }
         } finally {
             setSubmitting(false);
@@ -307,5 +324,3 @@ function Field({
         </label>
     );
 }
-
-

@@ -22,8 +22,6 @@ export interface Employee {
     standard_timezone: string;
     hire_date: string;
     salary: number | null;
-    sick_leave_balance: number;
-    vacation_leave_balance: number;
     address: string | null;
     notes: string | null;
     user?: EmployeeUserSummary | null;
@@ -61,8 +59,6 @@ export interface EmployeeFormValues {
     standard_timezone: string;
     hire_date: string;
     salary: string;
-    sick_leave_balance: string;
-    vacation_leave_balance: string;
     address: string;
     notes: string;
     create_account: boolean;
@@ -75,10 +71,8 @@ export interface EmployeeFormValues {
     role_id: string;
 }
 
-export interface EmployeePayload extends Omit<EmployeeFormValues, 'salary' | 'sick_leave_balance' | 'vacation_leave_balance'> {
+export interface EmployeePayload extends Omit<EmployeeFormValues, 'salary'> {
     salary: number | null;
-    sick_leave_balance: number | null;
-    vacation_leave_balance: number | null;
 }
 
 export type EmployeeCollectionResponse = ApiCollectionResponse<

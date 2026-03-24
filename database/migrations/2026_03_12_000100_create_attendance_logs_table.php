@@ -14,13 +14,13 @@ return new class extends Migration
             $table->foreignId('employee_id')->nullable()->constrained()->nullOnDelete();
             $table->string('timezone', 64);
             $table->date('attendance_date');
-            $table->dateTime('clock_in_at_utc')->nullable();
-            $table->dateTime('clock_out_at_utc')->nullable();
+            $table->dateTime('clock_in_at')->nullable();
+            $table->dateTime('clock_out_at')->nullable();
             $table->unsignedInteger('worked_minutes')->nullable();
             $table->timestamps();
 
             $table->index(['user_id', 'attendance_date']);
-            $table->index(['user_id', 'clock_out_at_utc']);
+            $table->index(['user_id', 'clock_out_at']);
         });
     }
 

@@ -15,7 +15,6 @@ class AdminUserSeeder extends Seeder
             [
                 'name' => 'Administrator',
                 'username' => 'admin',
-                'employee_id' => 1,
                 'password' => Hash::make('password'),
                 'email_verified_at' => now(),
             ]

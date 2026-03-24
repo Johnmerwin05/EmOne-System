@@ -3,18 +3,9 @@ import { Head, Link } from "@inertiajs/react";
 import { Building2, Edit3, LoaderCircle, RefreshCcw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
-import { toast } from "@/Components/ui/sonner";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -106,9 +97,19 @@ export default function SectionIndexPage() {
 
         try {
             setDeletingId(deleting.id);
-            await deleteSection(deleting.id);
-            toast.success("Section deleted", {
-                description: "The section master record was removed.",
+            await toast.promise(deleteSection(deleting.id), {
+                loading: {
+                    title: "Deleting section",
+                    description: "Removing the section master record.",
+                },
+                success: {
+                    title: "Section deleted",
+                    description: "The section master record was removed.",
+                },
+                error: {
+                    title: "Delete failed",
+                    description: "The section could not be removed.",
+                },
             });
             setDeleting(null);
 
@@ -122,9 +123,6 @@ export default function SectionIndexPage() {
             await loadSections(nextPage);
         } catch {
             setError("Unable to delete this section.");
-            toast.error("Delete failed", {
-                description: "The section could not be removed.",
-            });
         } finally {
             setDeletingId(null);
         }
@@ -191,7 +189,7 @@ export default function SectionIndexPage() {
                                     <TableRow key={section.id} className="overflow-hidden border-transparent">
                                         <TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{section.section_name}</div></TableCell>
                                         <TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{section.section_code}</TableCell>
-                                        <TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{section.department?.department_name ?? '—'}</TableCell>
+                                        <TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{section.department?.department_name ?? 'â€”'}</TableCell>
                                         <TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{section.employees_count ?? 0}</TableCell>
                                         <TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/hris/sections/${section.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(section)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell>
                                     </TableRow>
@@ -213,20 +211,16 @@ export default function SectionIndexPage() {
                 </div>
             </SectionCard>
 
-            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Delete section?</AlertDialogTitle>
-                        <AlertDialogDescription>This removes the section from the master list. Existing employee rows keep their stored section labels.</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmationDialog
+                open={Boolean(deleting)}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                title="Delete section?"
+                description="This removes the section from the master list. Existing employee rows keep their stored section labels."
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={Boolean(deletingId)}
+                tone="destructive"
+            />
         </ManagementWorkspaceShell>
     );
 }
-
-

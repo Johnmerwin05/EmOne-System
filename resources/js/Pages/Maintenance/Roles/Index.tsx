@@ -3,17 +3,8 @@ import { Head, Link } from "@inertiajs/react";
 import { Edit3, LoaderCircle, RefreshCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -24,7 +15,7 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/Components/ui/pagination";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import {
     Table,
     TableBody,
@@ -91,8 +82,22 @@ export default function RoleIndexPage() {
 
         try {
             setDeletingId(deleting.id);
-            await deleteRole(deleting.id);
-            toast.success("Role deleted", { description: "The role was removed from the access control list." });
+            await toast.promise(deleteRole(deleting.id), {
+                loading: {
+                    title: "Deleting role",
+                    description: "Removing the role from the access control list.",
+                },
+                success: {
+                    title: "Role deleted",
+                    description: "The role was removed from the access control list.",
+                },
+                error: (deleteError) => ({
+                    title: "Delete failed",
+                    description:
+                        deleteError?.response?.data?.errors?.role?.[0] ||
+                        "The role could not be removed.",
+                }),
+            });
             setDeleting(null);
 
             const nextPage = roles.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -105,7 +110,6 @@ export default function RoleIndexPage() {
         } catch (deleteError: any) {
             const message = deleteError?.response?.data?.errors?.role?.[0] || "The role could not be removed.";
             setError(message);
-            toast.error("Delete failed", { description: message });
         } finally {
             setDeletingId(null);
         }
@@ -150,9 +154,16 @@ export default function RoleIndexPage() {
                 <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4"><p className="text-sm text-slate-400">Showing {meta.from ?? 0} to {meta.to ?? 0} of {meta.total} roles.</p><Pagination><PaginationContent><PaginationItem><PaginationPrevious href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page > 1) { setMeta((current) => ({ ...current, current_page: current.current_page - 1 })); } }} className={meta.current_page === 1 ? 'pointer-events-none opacity-50' : ''} /></PaginationItem>{paginationItems.map((item, index) => <PaginationItem key={`${item}-${index}`}>{item === 'ellipsis' ? <PaginationEllipsis /> : <PaginationLink href="#" isActive={item === meta.current_page} onClick={(event) => { event.preventDefault(); setMeta((current) => ({ ...current, current_page: item })); }}>{item}</PaginationLink>}</PaginationItem>)}<PaginationItem><PaginationNext href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page < meta.last_page) { setMeta((current) => ({ ...current, current_page: current.current_page + 1 })); } }} className={meta.current_page === meta.last_page ? 'pointer-events-none opacity-50' : ''} /></PaginationItem></PaginationContent></Pagination></div>
             </SectionCard>
 
-            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
-                <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete role?</AlertDialogTitle><AlertDialogDescription>This action removes the role if it is not assigned to any users.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-            </AlertDialog>
+            <ConfirmationDialog
+                open={Boolean(deleting)}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                title="Delete role?"
+                description="This action removes the role if it is not assigned to any users."
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={Boolean(deletingId)}
+                tone="destructive"
+            />
         </ManagementWorkspaceShell>
     );
 }

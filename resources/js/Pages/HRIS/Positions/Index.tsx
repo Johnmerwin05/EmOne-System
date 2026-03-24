@@ -3,17 +3,8 @@ import { Head, Link } from "@inertiajs/react";
 import { BriefcaseBusiness, Edit3, LoaderCircle, RefreshCcw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -31,7 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import {
     Table,
     TableBody,
@@ -103,8 +94,20 @@ export default function PositionIndexPage() {
 
         try {
             setDeletingId(deleting.id);
-            await deletePosition(deleting.id);
-            toast.success("Position deleted", { description: "The position master record was removed." });
+            await toast.promise(deletePosition(deleting.id), {
+                loading: {
+                    title: "Deleting position",
+                    description: "Removing the position master record.",
+                },
+                success: {
+                    title: "Position deleted",
+                    description: "The position master record was removed.",
+                },
+                error: {
+                    title: "Delete failed",
+                    description: "The position could not be removed.",
+                },
+            });
             setDeleting(null);
 
             const nextPage = positions.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -116,7 +119,6 @@ export default function PositionIndexPage() {
             await loadPositions(nextPage);
         } catch {
             setError("Unable to delete this position.");
-            toast.error("Delete failed", { description: "The position could not be removed." });
         } finally {
             setDeletingId(null);
         }
@@ -161,7 +163,7 @@ export default function PositionIndexPage() {
                     <Table className="border-separate border-spacing-y-3 text-left">
                         <TableHeader><TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500"><TableHead className="px-4 py-2 font-medium text-slate-500">Position</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Code</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Department</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Section</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Employees</TableHead><TableHead className="px-4 py-2 text-right font-medium text-slate-500">Actions</TableHead></TableRow></TableHeader>
                         <TableBody>
-                            {loading ? <TableRow className="border-transparent"><TableCell colSpan={6} className="px-4 py-16 text-center text-slate-400"><div className="flex items-center justify-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />Loading positions...</div></TableCell></TableRow> : positions.length === 0 ? <TableRow className="border-transparent"><TableCell colSpan={6} className="px-4 py-16 text-center text-slate-400">No positions found.</TableCell></TableRow> : positions.map((position) => <TableRow key={position.id} className="overflow-hidden border-transparent"><TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{position.position_name}</div></TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.position_code}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.department?.department_name ?? '—'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.section?.section_name ?? '—'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.employees_count ?? 0}</TableCell><TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/hris/positions/${position.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(position)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell></TableRow>)}
+                            {loading ? <TableRow className="border-transparent"><TableCell colSpan={6} className="px-4 py-16 text-center text-slate-400"><div className="flex items-center justify-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />Loading positions...</div></TableCell></TableRow> : positions.length === 0 ? <TableRow className="border-transparent"><TableCell colSpan={6} className="px-4 py-16 text-center text-slate-400">No positions found.</TableCell></TableRow> : positions.map((position) => <TableRow key={position.id} className="overflow-hidden border-transparent"><TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{position.position_name}</div></TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.position_code}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.department?.department_name ?? 'â€”'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.section?.section_name ?? 'â€”'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{position.employees_count ?? 0}</TableCell><TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/hris/positions/${position.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(position)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell></TableRow>)}
                         </TableBody>
                     </Table>
                 </div>
@@ -169,9 +171,16 @@ export default function PositionIndexPage() {
                 <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4"><p className="text-sm text-slate-400">Showing {meta.from ?? 0} to {meta.to ?? 0} of {meta.total} positions.</p><Pagination><PaginationContent><PaginationItem><PaginationPrevious href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page > 1) { setMeta((current) => ({ ...current, current_page: current.current_page - 1 })); } }} className={meta.current_page === 1 ? 'pointer-events-none opacity-50' : ''} /></PaginationItem>{paginationItems.map((item, index) => <PaginationItem key={`${item}-${index}`}>{item === 'ellipsis' ? <PaginationEllipsis /> : <PaginationLink href="#" isActive={item === meta.current_page} onClick={(event) => { event.preventDefault(); setMeta((current) => ({ ...current, current_page: item })); }}>{item}</PaginationLink>}</PaginationItem>)}<PaginationItem><PaginationNext href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page < meta.last_page) { setMeta((current) => ({ ...current, current_page: current.current_page + 1 })); } }} className={meta.current_page === meta.last_page ? 'pointer-events-none opacity-50' : ''} /></PaginationItem></PaginationContent></Pagination></div>
             </SectionCard>
 
-            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
-                <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete position?</AlertDialogTitle><AlertDialogDescription>This removes the position from the master list. Existing employee rows keep their stored position labels.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-            </AlertDialog>
+            <ConfirmationDialog
+                open={Boolean(deleting)}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                title="Delete position?"
+                description="This removes the position from the master list. Existing employee rows keep their stored position labels."
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={Boolean(deletingId)}
+                tone="destructive"
+            />
         </ManagementWorkspaceShell>
     );
 }

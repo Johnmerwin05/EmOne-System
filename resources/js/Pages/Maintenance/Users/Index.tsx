@@ -3,17 +3,8 @@ import { Head, Link } from "@inertiajs/react";
 import { Edit3, LoaderCircle, RefreshCcw, Trash2, UserCog } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -31,7 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import {
     Table,
     TableBody,
@@ -101,8 +92,20 @@ export default function UserIndexPage() {
 
         try {
             setDeletingId(deleting.id);
-            await deleteUser(deleting.id);
-            toast.success("User deleted", { description: "The EmOne account was removed." });
+            await toast.promise(deleteUser(deleting.id), {
+                loading: {
+                    title: "Deleting user",
+                    description: "Removing the EmOne account.",
+                },
+                success: {
+                    title: "User deleted",
+                    description: "The EmOne account was removed.",
+                },
+                error: {
+                    title: "Delete failed",
+                    description: "The user account could not be removed.",
+                },
+            });
             setDeleting(null);
 
             const nextPage = users.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -114,7 +117,6 @@ export default function UserIndexPage() {
             await loadUsers(nextPage);
         } catch {
             setError("Unable to delete this user.");
-            toast.error("Delete failed", { description: "The user account could not be removed." });
         } finally {
             setDeletingId(null);
         }
@@ -152,7 +154,7 @@ export default function UserIndexPage() {
                     <Table className="border-separate border-spacing-y-3 text-left">
                         <TableHeader><TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500"><TableHead className="px-4 py-2 font-medium text-slate-500">User</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Role</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Employee</TableHead><TableHead className="px-4 py-2 font-medium text-slate-500">Email</TableHead><TableHead className="px-4 py-2 text-right font-medium text-slate-500">Actions</TableHead></TableRow></TableHeader>
                         <TableBody>
-                            {loading ? <TableRow className="border-transparent"><TableCell colSpan={5} className="px-4 py-16 text-center text-slate-400"><div className="flex items-center justify-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />Loading users...</div></TableCell></TableRow> : users.length === 0 ? <TableRow className="border-transparent"><TableCell colSpan={5} className="px-4 py-16 text-center text-slate-400">No users found.</TableCell></TableRow> : users.map((user) => <TableRow key={user.id} className="overflow-hidden border-transparent"><TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{user.name}</div><div className="mt-1 text-xs text-slate-400">{user.username || 'No username'}</div></TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.role?.name ?? '—'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.employee ? <div><div>{user.employee.full_name}</div><div className="mt-1 text-xs text-slate-500">{user.employee.employee_code}</div></div> : '—'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.email}</TableCell><TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/maintenance/users/${user.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(user)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell></TableRow>)}
+                            {loading ? <TableRow className="border-transparent"><TableCell colSpan={5} className="px-4 py-16 text-center text-slate-400"><div className="flex items-center justify-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />Loading users...</div></TableCell></TableRow> : users.length === 0 ? <TableRow className="border-transparent"><TableCell colSpan={5} className="px-4 py-16 text-center text-slate-400">No users found.</TableCell></TableRow> : users.map((user) => <TableRow key={user.id} className="overflow-hidden border-transparent"><TableCell className="rounded-l-3xl border-y border-l border-white/10 bg-slate-950/40 px-4 py-4 text-white"><div className="font-medium">{user.name}</div><div className="mt-1 text-xs text-slate-400">{user.username || 'No username'}</div></TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.role?.name ?? 'â€”'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.employee ? <div><div>{user.employee.full_name}</div><div className="mt-1 text-xs text-slate-500">{user.employee.employee_code}</div></div> : 'â€”'}</TableCell><TableCell className="border-y border-white/10 bg-slate-950/40 px-4 py-4 text-slate-300">{user.email}</TableCell><TableCell className="rounded-r-3xl border-y border-r border-white/10 bg-slate-950/40 px-4 py-4"><div className="flex justify-end gap-2"><Link href={`/maintenance/users/${user.id}/edit`}><Button variant="outline" className="h-10 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><Edit3 className="h-4 w-4" />Edit</Button></Link><Button type="button" variant="outline" onClick={() => setDeleting(user)} className="h-10 rounded-2xl border-rose-400/30 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"><Trash2 className="h-4 w-4" />Delete</Button></div></TableCell></TableRow>)}
                         </TableBody>
                     </Table>
                 </div>
@@ -160,9 +162,16 @@ export default function UserIndexPage() {
                 <div className="flex items-center justify-between gap-4 border-t border-white/10 px-5 py-4"><p className="text-sm text-slate-400">Showing {meta.from ?? 0} to {meta.to ?? 0} of {meta.total} users.</p><Pagination><PaginationContent><PaginationItem><PaginationPrevious href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page > 1) { setMeta((current) => ({ ...current, current_page: current.current_page - 1 })); } }} className={meta.current_page === 1 ? 'pointer-events-none opacity-50' : ''} /></PaginationItem>{paginationItems.map((item, index) => <PaginationItem key={`${item}-${index}`}>{item === 'ellipsis' ? <PaginationEllipsis /> : <PaginationLink href="#" isActive={item === meta.current_page} onClick={(event) => { event.preventDefault(); setMeta((current) => ({ ...current, current_page: item })); }}>{item}</PaginationLink>}</PaginationItem>)}<PaginationItem><PaginationNext href="#" onClick={(event) => { event.preventDefault(); if (meta.current_page < meta.last_page) { setMeta((current) => ({ ...current, current_page: current.current_page + 1 })); } }} className={meta.current_page === meta.last_page ? 'pointer-events-none opacity-50' : ''} /></PaginationItem></PaginationContent></Pagination></div>
             </SectionCard>
 
-            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
-                <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete user?</AlertDialogTitle><AlertDialogDescription>This removes the EmOne login account and its role assignment.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-            </AlertDialog>
+            <ConfirmationDialog
+                open={Boolean(deleting)}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                title="Delete user?"
+                description="This removes the EmOne login account and its role assignment."
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={Boolean(deletingId)}
+                tone="destructive"
+            />
         </ManagementWorkspaceShell>
     );
 }

@@ -11,6 +11,7 @@ import {
     Trash2,
     User,
     UserLock,
+    UserPlus,
 } from "lucide-react";
 
 import { NavMain } from "@/Components/nav-main";
@@ -82,6 +83,18 @@ const data = {
                     url: "/payroll/benefits",
                 },
                 { title: "Payslips", url: "/payroll/payslips" },
+            ],
+        },
+        {
+            title: "Onboarding",
+            url: "/onboarding",
+            icon: UserPlus,
+            items: [
+                { title: "Resignations", url: "/offboarding/resignations" },
+                { title: "Clearance", url: "/offboarding/clearance" },
+                { title: "Asset Return", url: "/offboarding/assets" },
+                { title: "Final Pay", url: "/offboarding/final-pay" },
+                { title: "Exit Interview", url: "/offboarding/exit-interview" },
             ],
         },
         {

@@ -5,7 +5,7 @@ import { FormEvent, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
 import { createRole, updateRole } from "@/services/roles";
 import type { RoleFormValues } from "@/types/role";
@@ -35,11 +35,35 @@ export default function RoleFormPage({ mode, role }: RoleFormProps) {
 
         try {
             if (isEdit && role?.id) {
-                await updateRole(role.id, form);
-                toast.success("Role updated", { description: "The role record was saved." });
+                await toast.promise(updateRole(role.id, form), {
+                    loading: {
+                        title: "Saving role",
+                        description: "Updating the role record.",
+                    },
+                    success: {
+                        title: "Role updated",
+                        description: "The role record was saved.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The role could not be saved.",
+                    },
+                });
             } else {
-                await createRole(form);
-                toast.success("Role created", { description: "The role is now available for user assignment." });
+                await toast.promise(createRole(form), {
+                    loading: {
+                        title: "Creating role",
+                        description: "Adding the role to the access model.",
+                    },
+                    success: {
+                        title: "Role created",
+                        description: "The role is now available for user assignment.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The role could not be saved.",
+                    },
+                });
             }
 
             router.visit("/maintenance/roles");
@@ -49,7 +73,6 @@ export default function RoleFormPage({ mode, role }: RoleFormProps) {
                 toast.error("Validation failed", { description: "Please review the role fields." });
             } else {
                 setFormError("Unable to save the role right now.");
-                toast.error("Save failed", { description: "The role could not be saved." });
             }
         } finally {
             setSubmitting(false);

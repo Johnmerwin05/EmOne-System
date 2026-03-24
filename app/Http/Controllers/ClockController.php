@@ -29,9 +29,9 @@ class ClockController extends Controller
         DB::transaction(function () use ($user, $timezone, $attendanceDate) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
-                ->whereNull('clock_out_at_utc')
+                ->whereNull('clock_out_at')
                 ->lockForUpdate()
-                ->latest('clock_in_at_utc')
+                ->latest('clock_in_at')
                 ->first();
 
             if ($activeLog !== null) {
@@ -42,14 +42,14 @@ class ClockController extends Controller
                 ->where('user_id', $user->id)
                 ->where('attendance_date', $attendanceDate)
                 ->lockForUpdate()
-                ->latest('clock_in_at_utc')
+                ->latest('clock_in_at')
                 ->first();
 
-            if ($todayLog !== null && $todayLog->clock_out_at_utc !== null) {
+            if ($todayLog !== null && $todayLog->clock_out_at !== null) {
                 throw new HttpException(422, 'You have already completed attendance for today.');
             }
 
-            if ($todayLog !== null && $todayLog->clock_in_at_utc !== null) {
+            if ($todayLog !== null && $todayLog->clock_in_at !== null) {
                 throw new HttpException(422, 'You are already clocked in.');
             }
 
@@ -60,7 +60,7 @@ class ClockController extends Controller
                 'employee_id' => $user->employee?->id,
                 'timezone' => $timezone,
                 'attendance_date' => $attendanceDate,
-                'clock_in_at_utc' => $nowUtc->toDateTimeString(),
+                'clock_in_at' => $nowUtc->toDateTimeString(),
             ]);
         });
 
@@ -79,16 +79,16 @@ class ClockController extends Controller
         DB::transaction(function () use ($user) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
-                ->whereNull('clock_out_at_utc')
+                ->whereNull('clock_out_at')
                 ->lockForUpdate()
-                ->latest('clock_in_at_utc')
+                ->latest('clock_in_at')
                 ->first();
 
             if ($activeLog === null) {
                 throw new HttpException(422, 'You cannot clock out before clocking in.');
             }
 
-            $clockInUtc = CarbonImmutable::parse($activeLog->clock_in_at_utc, 'UTC');
+            $clockInUtc = CarbonImmutable::parse($activeLog->clock_in_at, 'UTC');
             $nowUtc = CarbonImmutable::now('UTC');
 
             if ($nowUtc->lessThanOrEqualTo($clockInUtc)) {
@@ -96,7 +96,7 @@ class ClockController extends Controller
             }
 
             $activeLog->update([
-                'clock_out_at_utc' => $nowUtc->toDateTimeString(),
+                'clock_out_at' => $nowUtc->toDateTimeString(),
                 'worked_minutes' => $clockInUtc->diffInMinutes($nowUtc),
             ]);
         });

@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('department', 150);
             $table->string('section', 150)->nullable();
             $table->string('position', 150);
-            $table->string('employment_status', 30)->default('active');
+            $table->string('employment_status', 30)->default('regular');
             $table->date('hire_date');
             $table->decimal('salary', 12, 2)->nullable();
             $table->text('address')->nullable();

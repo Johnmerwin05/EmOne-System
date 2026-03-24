@@ -44,4 +44,29 @@ class User extends Authenticatable
     {
         return $this->hasMany(AttendanceLog::class);
     }
+
+    public function leaveRequestsForApproval(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class, 'current_approver_user_id');
+    }
+
+    public function hasAnyRoleName(array $roleNames): bool
+    {
+        return $this->hasAnyRole($roleNames);
+    }
+
+    public function isAdminLike(): bool
+    {
+        return $this->hasAnyRoleName(['Admin', 'System Admin']);
+    }
+
+    public function isManager(): bool
+    {
+        return $this->hasRole('Manager');
+    }
+
+    public function isSupervisor(): bool
+    {
+        return $this->hasRole('Supervisor');
+    }
 }

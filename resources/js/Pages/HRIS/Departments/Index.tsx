@@ -3,18 +3,9 @@ import { Head, Link } from "@inertiajs/react";
 import { Building2, Edit3, LoaderCircle, RefreshCcw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
-import { toast } from "@/Components/ui/sonner";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -102,9 +93,19 @@ export default function DepartmentIndexPage() {
 
         try {
             setDeletingId(deleting.id);
-            await deleteDepartment(deleting.id);
-            toast.success("Department deleted", {
-                description: "The department master record was removed.",
+            await toast.promise(deleteDepartment(deleting.id), {
+                loading: {
+                    title: "Deleting department",
+                    description: "Removing the department master record.",
+                },
+                success: {
+                    title: "Department deleted",
+                    description: "The department master record was removed.",
+                },
+                error: {
+                    title: "Delete failed",
+                    description: "The department could not be removed.",
+                },
             });
             setDeleting(null);
 
@@ -118,9 +119,6 @@ export default function DepartmentIndexPage() {
             await loadDepartments(nextPage);
         } catch {
             setError("Unable to delete this department.");
-            toast.error("Delete failed", {
-                description: "The department could not be removed.",
-            });
         } finally {
             setDeletingId(null);
         }
@@ -232,22 +230,17 @@ export default function DepartmentIndexPage() {
                 </div>
             </SectionCard>
 
-            <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Delete department?</AlertDialogTitle>
-                        <AlertDialogDescription>This removes the department and its section master records. Existing employee rows keep their stored department labels.</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={confirmDelete} className="bg-rose-500 text-white hover:bg-rose-400">{deletingId ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}Confirm Delete</AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            <ConfirmationDialog
+                open={Boolean(deleting)}
+                onOpenChange={(open) => !open && setDeleting(null)}
+                title="Delete department?"
+                description="This removes the department and its section master records. Existing employee rows keep their stored department labels."
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={Boolean(deletingId)}
+                tone="destructive"
+            />
         </ManagementWorkspaceShell>
     );
 }
-
-
-
 

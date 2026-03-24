@@ -30,7 +30,7 @@ import {
     TableRow,
 } from "@/Components/ui/table";
 import { useSystemSettings } from "@/hooks/use-system-settings";
-import { Head } from "@inertiajs/react";
+import { Head, Link } from "@inertiajs/react";
 import { Activity, CalendarDays, Clock3, ShieldCheck } from "lucide-react";
 import { formatDateTime, formatMinutes } from "@/lib/utils";
 
@@ -112,11 +112,8 @@ export default function Page({ activity }) {
                                 <Breadcrumb>
                                     <BreadcrumbList>
                                         <BreadcrumbItem className="hidden md:block">
-                                            <BreadcrumbLink
-                                                href="#"
-                                                className="text-slate-300 hover:text-white"
-                                            >
-                                                Dashboard
+                                            <BreadcrumbLink asChild className="text-slate-300 hover:text-white">
+                                                <Link href="/portal">Dashboard</Link>
                                             </BreadcrumbLink>
                                         </BreadcrumbItem>
                                     </BreadcrumbList>

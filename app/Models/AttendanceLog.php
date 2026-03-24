@@ -16,8 +16,8 @@ class AttendanceLog extends Model
         'employee_id',
         'timezone',
         'attendance_date',
-        'clock_in_at_utc',
-        'clock_out_at_utc',
+        'clock_in_at',
+        'clock_out_at',
         'worked_minutes',
     ];
 
@@ -25,8 +25,8 @@ class AttendanceLog extends Model
     {
         return [
             'attendance_date' => 'date',
-            'clock_in_at_utc' => 'datetime',
-            'clock_out_at_utc' => 'datetime',
+            'clock_in_at' => 'datetime',
+            'clock_out_at' => 'datetime',
             'worked_minutes' => 'integer',
         ];
     }
@@ -43,19 +43,19 @@ class AttendanceLog extends Model
 
     public function getClockInLocalAttribute(): ?CarbonImmutable
     {
-        if (! $this->clock_in_at_utc) {
+        if (! $this->clock_in_at) {
             return null;
         }
 
-        return CarbonImmutable::parse($this->clock_in_at_utc, 'UTC')->setTimezone($this->timezone);
+        return CarbonImmutable::parse($this->clock_in_at, 'UTC')->setTimezone($this->timezone);
     }
 
     public function getClockOutLocalAttribute(): ?CarbonImmutable
     {
-        if (! $this->clock_out_at_utc) {
+        if (! $this->clock_out_at) {
             return null;
         }
 
-        return CarbonImmutable::parse($this->clock_out_at_utc, 'UTC')->setTimezone($this->timezone);
+        return CarbonImmutable::parse($this->clock_out_at, 'UTC')->setTimezone($this->timezone);
     }
 }

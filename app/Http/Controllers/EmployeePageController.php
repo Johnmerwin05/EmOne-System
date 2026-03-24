@@ -43,8 +43,6 @@ class EmployeePageController extends Controller
                 'standard_timezone' => $employee->standard_timezone,
                 'hire_date' => optional($employee->hire_date)->format('Y-m-d'),
                 'salary' => $employee->salary !== null ? (string) $employee->salary : '',
-                'sick_leave_balance' => $employee->sick_leave_balance !== null ? (string) $employee->sick_leave_balance : '',
-                'vacation_leave_balance' => $employee->vacation_leave_balance !== null ? (string) $employee->vacation_leave_balance : '',
                 'address' => $employee->address,
                 'notes' => $employee->notes,
                 'create_account' => (bool) $employee->user,

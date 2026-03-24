@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\LeaveRequestController;
+use App\Http\Controllers\Api\LeaveTypeController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SectionController;
@@ -24,6 +26,13 @@ Route::middleware(['web', 'auth'])
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
         Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
         Route::apiResource('employees', EmployeeController::class);
+        Route::post('leave-requests/{leaveRequest}/decision', [LeaveRequestController::class, 'decide'])->name('leave-requests.decision');
+        Route::apiResource('leave-requests', LeaveRequestController::class)->parameters([
+            'leave-requests' => 'leaveRequest',
+        ]);
+        Route::apiResource('leave-types', LeaveTypeController::class)->parameters([
+            'leave-types' => 'leaveType',
+        ]);
         Route::apiResource('departments', DepartmentController::class);
         Route::apiResource('sections', SectionController::class);
         Route::apiResource('positions', PositionController::class);

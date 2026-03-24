@@ -26,8 +26,6 @@ class Employee extends Model
         'standard_timezone',
         'hire_date',
         'salary',
-        'sick_leave_balance',
-        'vacation_leave_balance',
         'address',
         'notes',
     ];
@@ -37,8 +35,6 @@ class Employee extends Model
         return [
             'hire_date' => 'date',
             'salary' => 'decimal:2',
-            'sick_leave_balance' => 'decimal:2',
-            'vacation_leave_balance' => 'decimal:2',
         ];
     }
 
@@ -76,5 +72,15 @@ class Employee extends Model
     public function attendanceLogs(): HasMany
     {
         return $this->hasMany(AttendanceLog::class);
+    }
+
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(EmployeeLeaveBalance::class);
     }
 }

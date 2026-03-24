@@ -12,7 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
 import { fetchDepartments } from "@/services/departments";
 import { createPosition, updatePosition } from "@/services/positions";
@@ -91,11 +91,35 @@ export default function PositionFormPage({ mode, position }: PositionFormProps) 
 
         try {
             if (isEdit && position?.id) {
-                await updatePosition(position.id, form);
-                toast.success('Position updated', { description: 'The position master record was saved.' });
+                await toast.promise(updatePosition(position.id, form), {
+                    loading: {
+                        title: "Saving position",
+                        description: "Updating the position master record.",
+                    },
+                    success: {
+                        title: "Position updated",
+                        description: "The position master record was saved.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The position could not be saved.",
+                    },
+                });
             } else {
-                await createPosition(form);
-                toast.success('Position created', { description: 'The position is now available in employee forms.' });
+                await toast.promise(createPosition(form), {
+                    loading: {
+                        title: "Creating position",
+                        description: "Adding the position to employee forms.",
+                    },
+                    success: {
+                        title: "Position created",
+                        description: "The position is now available in employee forms.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The position could not be saved.",
+                    },
+                });
             }
 
             router.visit('/hris/positions');
@@ -105,7 +129,6 @@ export default function PositionFormPage({ mode, position }: PositionFormProps) 
                 toast.error('Validation failed', { description: 'Please review the position fields.' });
             } else {
                 setFormError('Unable to save the position right now.');
-                toast.error('Save failed', { description: 'The position could not be saved.' });
             }
         } finally {
             setSubmitting(false);

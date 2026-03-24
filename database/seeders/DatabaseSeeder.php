@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             DepartmentSectionSeeder::class,
             PositionSeeder::class,
             EmployeeSeeder::class,
+            LeaveTypeSeeder::class,
         ]);
     }
 }

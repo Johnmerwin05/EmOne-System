@@ -63,7 +63,7 @@ class EmployeeFactory extends Factory
             'department' => $departmentName,
             'section' => $sectionName,
             'position' => $positionName ?? $this->faker->jobTitle(),
-            'employment_status' => $this->faker->randomElement(['active', 'active', 'active', 'probation', 'inactive', 'resigned']),
+            'employment_status' => $this->faker->randomElement(['regular','probation', 'contractual', 'resigned', 'awol', 'terminated']),
             'hire_date' => $this->faker->dateTimeBetween('-10 years', 'now')->format('Y-m-d'),
             'salary' => $this->faker->numberBetween(22000, 180000),
             'address' => $this->faker->address(),

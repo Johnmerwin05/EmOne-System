@@ -13,7 +13,7 @@ import {
     SelectValue,
 } from "@/Components/ui/select";
 import { emitSystemSettingsUpdated } from "@/hooks/use-system-settings";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
 import { updateSystemSettings } from "@/services/system-settings";
 
@@ -59,9 +59,21 @@ export default function SystemSettingsPage({ settings, timezoneOptions }: Settin
         setFormError("");
 
         try {
-            const response = await updateSystemSettings(form);
+            const response = await toast.promise(updateSystemSettings(form), {
+                loading: {
+                    title: "Saving settings",
+                    description: "Updating system defaults and attendance settings.",
+                },
+                success: (result) => ({
+                    title: "Settings updated",
+                    description: result.message,
+                }),
+                error: {
+                    title: "Save failed",
+                    description: "The system settings could not be saved.",
+                },
+            });
             emitSystemSettingsUpdated(response.data);
-            toast.success("Settings updated", { description: response.message });
             router.reload({ only: ["clockWidget", "systemSettings", "settings", "timezoneOptions", "activity"] });
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {
@@ -69,7 +81,6 @@ export default function SystemSettingsPage({ settings, timezoneOptions }: Settin
                 toast.error("Validation failed", { description: "Please review the required settings fields." });
             } else {
                 setFormError("Unable to save the settings right now.");
-                toast.error("Save failed", { description: "The system settings could not be saved." });
             }
         } finally {
             setSubmitting(false);

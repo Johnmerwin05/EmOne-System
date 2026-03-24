@@ -1,7 +1,7 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { Toaster } from '@/Components/ui/sonner';
+import { Toaster } from '@/Components/ui/toaster';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';

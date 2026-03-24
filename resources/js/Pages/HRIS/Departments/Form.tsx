@@ -4,7 +4,7 @@ import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
-import { toast } from "@/Components/ui/sonner";
+import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import { createDepartment, updateDepartment } from "@/services/departments";
 import type { DepartmentFormValues } from "@/types/department";
@@ -43,14 +43,34 @@ export default function DepartmentFormPage({
 
         try {
             if (isEdit && department?.id) {
-                await updateDepartment(department.id, form);
-                toast.success("Department updated", {
-                    description: "The department master record was saved.",
+                await toast.promise(updateDepartment(department.id, form), {
+                    loading: {
+                        title: "Saving department",
+                        description: "Updating the department master record.",
+                    },
+                    success: {
+                        title: "Department updated",
+                        description: "The department master record was saved.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The department could not be saved.",
+                    },
                 });
             } else {
-                await createDepartment(form);
-                toast.success("Department created", {
-                    description: "The department is now available in selectors.",
+                await toast.promise(createDepartment(form), {
+                    loading: {
+                        title: "Creating department",
+                        description: "Adding the department to system selectors.",
+                    },
+                    success: {
+                        title: "Department created",
+                        description: "The department is now available in selectors.",
+                    },
+                    error: {
+                        title: "Save failed",
+                        description: "The department could not be saved.",
+                    },
                 });
             }
 
@@ -63,9 +83,6 @@ export default function DepartmentFormPage({
                 });
             } else {
                 setFormError("Unable to save the department right now.");
-                toast.error("Save failed", {
-                    description: "The department could not be saved.",
-                });
             }
         } finally {
             setSubmitting(false);
@@ -243,5 +260,3 @@ function Field({
         </label>
     );
 }
-
-

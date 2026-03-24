@@ -28,8 +28,6 @@ class UpdateEmployeeRequest extends FormRequest
                 ? $this->input('email')
                 : $this->input('account_email'),
             'standard_timezone' => $this->input('standard_timezone', 'UTC'),
-            'sick_leave_balance' => $this->filled('sick_leave_balance') ? $this->input('sick_leave_balance') : 0,
-            'vacation_leave_balance' => $this->filled('vacation_leave_balance') ? $this->input('vacation_leave_balance') : 0,
         ]);
     }
 
@@ -82,12 +80,10 @@ class UpdateEmployeeRequest extends FormRequest
                     }
                 },
             ],
-            'employment_status' => ['required', 'in:active,inactive,probation,resigned,terminated'],
+            'employment_status' => ['required', 'in:regular,probation,contractual,awol,resigned,terminated'],
             'standard_timezone' => ['required', 'timezone:all'],
             'hire_date' => ['required', 'date'],
             'salary' => ['nullable', 'numeric', 'min:0'],
-            'sick_leave_balance' => ['nullable', 'numeric', 'min:0'],
-            'vacation_leave_balance' => ['nullable', 'numeric', 'min:0'],
             'address' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'create_account' => ['nullable', 'boolean'],

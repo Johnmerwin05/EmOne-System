@@ -13,19 +13,9 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogMedia,
-    AlertDialogTitle,
-} from "@/Components/ui/alert-dialog";
 import { Button } from "@/Components/ui/button";
-import { toast } from "@/Components/ui/sonner";
+import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { toast } from "@/lib/toast";
 import {
     Pagination,
     PaginationContent,
@@ -151,9 +141,19 @@ export default function EmployeeIndex() {
 
         try {
             setDeletingId(employeeToDelete.id);
-            await deleteEmployee(employeeToDelete.id);
-            toast.success("Employee deleted", {
-                description: "The employee record was removed successfully.",
+            await toast.promise(deleteEmployee(employeeToDelete.id), {
+                loading: {
+                    title: "Deleting employee",
+                    description: "Removing the employee record.",
+                },
+                success: {
+                    title: "Employee deleted",
+                    description: "The employee record was removed successfully.",
+                },
+                error: {
+                    title: "Delete failed",
+                    description: "The employee record could not be removed.",
+                },
             });
             invalidateEmployeeListCache();
             setEmployeeToDelete(null);
@@ -171,9 +171,6 @@ export default function EmployeeIndex() {
             await loadEmployees(nextPage);
         } catch {
             setError("Unable to delete this employee.");
-            toast.error("Delete failed", {
-                description: "The employee record could not be removed.",
-            });
         } finally {
             setDeletingId(null);
         }
@@ -538,45 +535,17 @@ export default function EmployeeIndex() {
                 </div>
             </SectionCard>
 
-            <AlertDialog
+            <ConfirmationDialog
                 open={!!employeeToDelete}
                 onOpenChange={(open) => !open && setEmployeeToDelete(null)}
-            >
-                <AlertDialogContent
-                    className="border-white/10 bg-slate-950/95 text-slate-200 backdrop-blur-xl"
-                    size="sm"
-                >
-                    <AlertDialogHeader>
-                        <AlertDialogMedia className="bg-rose-500/10 text-rose-300 dark:bg-rose-500/15 dark:text-rose-300">
-                            <TriangleAlert />
-                        </AlertDialogMedia>
-                        <AlertDialogTitle className="text-white">
-                            Delete employee?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-400">
-                            Are you sure you want to delete this employee
-                            {employeeToDelete
-                                ? `, ${employeeToDelete.full_name}`
-                                : ""}
-                            ? This action cannot be undone.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter className="border-white/10 bg-white/[0.03]">
-                        <AlertDialogCancel className="border-white/10 bg-white/5 text-slate-200 hover:bg-white/10">
-                            Cancel
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={confirmDelete}
-                            className="text-white bg-rose-500 hover:bg-rose-400"
-                        >
-                            {deletingId === employeeToDelete?.id
-                                ? "Deleting..."
-                                : "Confirm Delete"}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                title="Delete employee?"
+                description={`Are you sure you want to delete this employee${employeeToDelete ? `, ${employeeToDelete.full_name}` : ""}? This action cannot be undone.`}
+                confirmText="Confirm Delete"
+                onConfirm={confirmDelete}
+                loading={deletingId === employeeToDelete?.id}
+                icon={TriangleAlert}
+                tone="destructive"
+            />
         </EmployeeWorkspaceShell>
     );
 }
@@ -610,5 +579,3 @@ function buildPagination(currentPage: number, lastPage: number) {
 
     return items;
 }
-
-

@@ -23,7 +23,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user()?->loadMissing('employee'),
+                'user' => $request->user()?->loadMissing('employee', 'roles'),
             ],
             'systemSettings' => [
                 'timezone' => $systemSettings->timezone,
