@@ -13,8 +13,9 @@ use App\Http\Controllers\SectionPageController;
 use App\Http\Controllers\SystemSettingPageController;
 use App\Http\Controllers\UserPageController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', PortalDashboardController::class)
+Route::get('/', fn () => Inertia::render('Home/Index'))
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
@@ -27,6 +28,235 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    $placeholderPages = [
+        [
+            'path' => '/portal/dtr',
+            'name' => 'portal.dtr',
+            'title' => 'Daily Time Record',
+            'description' => 'Track attendance summaries, logs, and DTR-specific workflows from the employee portal.',
+            'eyebrow' => 'Portal workspace',
+            'breadcrumb' => ['Portal', 'DTR'],
+            'moduleId' => 'portal',
+        ],
+        [
+            'path' => '/portal/payslips',
+            'name' => 'portal.payslips',
+            'title' => 'Portal Payslips',
+            'description' => 'Review employee-facing payslip releases, acknowledgements, and payroll document access.',
+            'eyebrow' => 'Portal workspace',
+            'breadcrumb' => ['Portal', 'Payslips'],
+            'moduleId' => 'portal',
+        ],
+        [
+            'path' => '/portal/overtime',
+            'name' => 'portal.overtime',
+            'title' => 'Overtime Requests',
+            'description' => 'Manage employee overtime requests, approval status, and submission timelines in the portal.',
+            'eyebrow' => 'Portal workspace',
+            'breadcrumb' => ['Portal', 'Overtime Requests'],
+            'moduleId' => 'portal',
+        ],
+        [
+            'path' => '/hris/attendance',
+            'name' => 'hris.attendance',
+            'title' => 'Attendance',
+            'description' => 'Monitor attendance operations, review exceptions, and prepare attendance administration workflows.',
+            'eyebrow' => 'HRIS workspace',
+            'breadcrumb' => ['HRIS', 'Attendance'],
+            'moduleId' => 'hris',
+        ],
+        [
+            'path' => '/payroll/run',
+            'name' => 'payroll.run',
+            'title' => 'Payroll Run',
+            'description' => 'Prepare payroll cycle execution, run validation, and release management in the payroll workspace.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Payroll Run'],
+            'moduleId' => 'payroll',
+        ],
+        [
+            'path' => '/payroll/overtime',
+            'name' => 'payroll.overtime',
+            'title' => 'Payroll Overtime',
+            'description' => 'Review overtime figures flowing into payroll computation and adjustment scenarios.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Overtime'],
+            'moduleId' => 'payroll',
+        ],
+        [
+            'path' => '/payroll/deductions',
+            'name' => 'payroll.deductions',
+            'title' => 'Deductions',
+            'description' => 'Manage payroll deductions, schedules, and deduction-related configuration for future build-out.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Deductions'],
+            'moduleId' => 'payroll',
+        ],
+        [
+            'path' => '/payroll/benefits',
+            'name' => 'payroll.benefits',
+            'title' => 'Benefits',
+            'description' => 'Handle benefit enrollments, employer contributions, and payroll-side benefit processing.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Benefits'],
+            'moduleId' => 'payroll',
+        ],
+        [
+            'path' => '/payroll/payslips',
+            'name' => 'payroll.payslips',
+            'title' => 'Payroll Payslips',
+            'description' => 'Administer payroll-generated payslips, release windows, and distribution workflows.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Payslips'],
+            'moduleId' => 'payroll',
+        ],
+        [
+            'path' => '/onboarding',
+            'name' => 'onboarding.index',
+            'title' => 'Onboarding Overview',
+            'description' => 'Coordinate new-hire readiness, onboarding milestones, and cross-team handoffs from one workspace.',
+            'eyebrow' => 'Onboarding workspace',
+            'breadcrumb' => ['Onboarding', 'Overview'],
+            'moduleId' => 'onboarding',
+        ],
+        [
+            'path' => '/onboarding/candidates',
+            'name' => 'onboarding.candidates',
+            'title' => 'Candidates',
+            'description' => 'Track incoming hires, candidate handoff status, and onboarding pipeline preparation.',
+            'eyebrow' => 'Onboarding workspace',
+            'breadcrumb' => ['Onboarding', 'Candidates'],
+            'moduleId' => 'onboarding',
+        ],
+        [
+            'path' => '/onboarding/requirements',
+            'name' => 'onboarding.requirements',
+            'title' => 'Requirements',
+            'description' => 'Monitor pre-employment requirements, document collection, and completion checkpoints.',
+            'eyebrow' => 'Onboarding workspace',
+            'breadcrumb' => ['Onboarding', 'Requirements'],
+            'moduleId' => 'onboarding',
+        ],
+        [
+            'path' => '/onboarding/orientation',
+            'name' => 'onboarding.orientation',
+            'title' => 'Orientation',
+            'description' => 'Plan orientation sessions, readiness checklists, and new-hire activation tasks.',
+            'eyebrow' => 'Onboarding workspace',
+            'breadcrumb' => ['Onboarding', 'Orientation'],
+            'moduleId' => 'onboarding',
+        ],
+        [
+            'path' => '/onboarding/provisioning',
+            'name' => 'onboarding.provisioning',
+            'title' => 'Provisioning',
+            'description' => 'Coordinate workstation setup, access requests, and equipment preparation for new hires.',
+            'eyebrow' => 'Onboarding workspace',
+            'breadcrumb' => ['Onboarding', 'Provisioning'],
+            'moduleId' => 'onboarding',
+        ],
+        [
+            'path' => '/offboarding/resignations',
+            'name' => 'offboarding.resignations',
+            'title' => 'Resignations',
+            'description' => 'Manage resignation requests, notices, and offboarding timelines for departing employees.',
+            'eyebrow' => 'Offboarding workspace',
+            'breadcrumb' => ['Offboarding', 'Resignations'],
+            'moduleId' => 'offboarding',
+        ],
+        [
+            'path' => '/offboarding/clearance',
+            'name' => 'offboarding.clearance',
+            'title' => 'Clearance',
+            'description' => 'Coordinate department-level clearance requirements and completion visibility.',
+            'eyebrow' => 'Offboarding workspace',
+            'breadcrumb' => ['Offboarding', 'Clearance'],
+            'moduleId' => 'offboarding',
+        ],
+        [
+            'path' => '/offboarding/assets',
+            'name' => 'offboarding.assets',
+            'title' => 'Asset Return',
+            'description' => 'Track returned assets, missing equipment, and IT turnover actions for offboarding.',
+            'eyebrow' => 'Offboarding workspace',
+            'breadcrumb' => ['Offboarding', 'Asset Return'],
+            'moduleId' => 'offboarding',
+        ],
+        [
+            'path' => '/offboarding/final-pay',
+            'name' => 'offboarding.final-pay',
+            'title' => 'Final Pay',
+            'description' => 'Coordinate final pay readiness, deductions, and payout dependencies before separation.',
+            'eyebrow' => 'Offboarding workspace',
+            'breadcrumb' => ['Offboarding', 'Final Pay'],
+            'moduleId' => 'offboarding',
+        ],
+        [
+            'path' => '/offboarding/exit-interview',
+            'name' => 'offboarding.exit-interview',
+            'title' => 'Exit Interview',
+            'description' => 'Prepare exit interview tracking, feedback capture, and separation follow-up workflows.',
+            'eyebrow' => 'Offboarding workspace',
+            'breadcrumb' => ['Offboarding', 'Exit Interview'],
+            'moduleId' => 'offboarding',
+        ],
+        [
+            'path' => '/reports/attendance',
+            'name' => 'reports.attendance',
+            'title' => 'Attendance Reports',
+            'description' => 'Build attendance reporting dashboards, exports, and operational review screens.',
+            'eyebrow' => 'Reports workspace',
+            'breadcrumb' => ['Reports', 'Attendance Reports'],
+            'moduleId' => 'reports',
+        ],
+        [
+            'path' => '/reports/payroll',
+            'name' => 'reports.payroll',
+            'title' => 'Payroll Reports',
+            'description' => 'Prepare payroll reporting, reconciliation outputs, and finance-oriented summaries.',
+            'eyebrow' => 'Reports workspace',
+            'breadcrumb' => ['Reports', 'Payroll Reports'],
+            'moduleId' => 'reports',
+        ],
+        [
+            'path' => '/reports/leaves',
+            'name' => 'reports.leaves',
+            'title' => 'Leave Reports',
+            'description' => 'Review leave analytics, utilization trends, and leave-related reporting requirements.',
+            'eyebrow' => 'Reports workspace',
+            'breadcrumb' => ['Reports', 'Leave Reports'],
+            'moduleId' => 'reports',
+        ],
+        [
+            'path' => '/reports/recruitment',
+            'name' => 'reports.recruitment',
+            'title' => 'Recruitment Reports',
+            'description' => 'Create recruitment performance reports and hiring pipeline visibility for stakeholders.',
+            'eyebrow' => 'Reports workspace',
+            'breadcrumb' => ['Reports', 'Recruitment Reports'],
+            'moduleId' => 'reports',
+        ],
+        [
+            'path' => '/maintenance/audit-logs',
+            'name' => 'maintenance.audit-logs',
+            'title' => 'Audit Logs',
+            'description' => 'Review system activity trails, audit-ready records, and operational event history.',
+            'eyebrow' => 'System management',
+            'breadcrumb' => ['System Settings', 'Audit Logs'],
+            'moduleId' => 'system-settings',
+        ],
+    ];
+
+    foreach ($placeholderPages as $page) {
+        Route::get($page['path'], fn () => Inertia::render('Shared/PlaceholderPage', [
+            'title' => $page['title'],
+            'description' => $page['description'],
+            'eyebrow' => $page['eyebrow'],
+            'breadcrumb' => $page['breadcrumb'],
+            'moduleId' => $page['moduleId'],
+        ]))->name($page['name']);
+    }
 
     Route::prefix('/hris/employees')->name('employees.')->group(function () {
         Route::get('/', [EmployeePageController::class, 'index'])->name('index');

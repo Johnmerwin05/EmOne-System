@@ -8,8 +8,8 @@ import { HeaderClockWidget } from "@/Components/header-clock-widget";
 import {
     Breadcrumb,
     BreadcrumbItem,
-    BreadcrumbLink,
     BreadcrumbList,
+    BreadcrumbPage,
 } from "@/Components/ui/breadcrumb";
 import { Separator } from "@/Components/ui/separator";
 import {
@@ -58,9 +58,9 @@ export function ManagementWorkspaceShell({
                                                 <React.Fragment key={item}>
                                                     {index > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-500" />}
                                                     <BreadcrumbItem>
-                                                        <BreadcrumbLink href="#" className="text-slate-300 hover:text-white">
+                                                        <BreadcrumbPage className="text-slate-300">
                                                             {item}
-                                                        </BreadcrumbLink>
+                                                        </BreadcrumbPage>
                                                     </BreadcrumbItem>
                                                 </React.Fragment>
                                             ))}
