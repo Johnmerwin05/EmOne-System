@@ -31,6 +31,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
 import { deleteUser, fetchUsers } from "@/services/users";
@@ -67,14 +68,27 @@ export default function UserIndexPage() {
     }, [filters.search, filters.role_id, meta.current_page]);
 
     const loadUsers = async (targetPage = 1) => {
+        const params = { ...filters, page: targetPage, per_page: 10 };
+        const cacheKey = buildListCacheKey("users", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setUsers(cached.data);
+            setMeta(cached.meta);
+            setRoles(cached.options.roles);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetchUsers({ ...filters, page: targetPage, per_page: 10 });
+            const response = await fetchUsers(params);
             setUsers(response.data);
             setMeta(response.meta);
             setRoles(response.options.roles);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load users right now.");
         } finally {
@@ -106,6 +120,7 @@ export default function UserIndexPage() {
                     description: "The user account could not be removed.",
                 },
             });
+            invalidateListCache("users");
             setDeleting(null);
 
             const nextPage = users.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -136,7 +151,7 @@ export default function UserIndexPage() {
                 <div className="border-b border-white/10 p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div><h2 className="text-xl font-semibold text-white">User directory</h2><p className="mt-1 text-sm text-slate-400">Search users by name, email, username, or employee details.</p></div>
-                        <div className="flex gap-2"><Link href="/maintenance/users/create"><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add user</Button></Link><Button type="button" variant="outline" onClick={() => void loadUsers(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button></div>
+                        <div className="flex gap-2"><Link href="/maintenance/users/create" prefetch><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add user</Button></Link><Button type="button" variant="outline" onClick={() => { invalidateListCache("users"); void loadUsers(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button></div>
                     </div>
 
                     <div className="mt-4 grid gap-3 xl:grid-cols-[1.2fr_0.8fr]">

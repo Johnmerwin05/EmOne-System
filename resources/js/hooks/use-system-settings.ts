@@ -1,5 +1,5 @@
 import { usePage } from "@inertiajs/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export type SharedSystemSettings = {
     timezone: string;
@@ -22,11 +22,7 @@ export function emitSystemSettingsUpdated(settings: SharedSystemSettings) {
 export function useSystemSettings() {
     const { props } = usePage<any>();
     const sharedSettings = props.systemSettings as SharedSystemSettings | undefined;
-    const [settings, setSettings] = useState<SharedSystemSettings | undefined>(sharedSettings);
-
-    useEffect(() => {
-        setSettings(sharedSettings);
-    }, [sharedSettings]);
+    const [overrideSettings, setOverrideSettings] = useState<SharedSystemSettings | undefined>(undefined);
 
     useEffect(() => {
         if (typeof window === "undefined") {
@@ -35,7 +31,7 @@ export function useSystemSettings() {
 
         const handleSettingsUpdated = (event: Event) => {
             const customEvent = event as CustomEvent<SharedSystemSettings>;
-            setSettings(customEvent.detail);
+            setOverrideSettings(customEvent.detail);
         };
 
         window.addEventListener(SYSTEM_SETTINGS_UPDATED_EVENT, handleSettingsUpdated);
@@ -45,5 +41,5 @@ export function useSystemSettings() {
         };
     }, []);
 
-    return settings;
+    return useMemo(() => overrideSettings ?? sharedSettings, [overrideSettings, sharedSettings]);
 }

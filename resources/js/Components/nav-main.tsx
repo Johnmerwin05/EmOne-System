@@ -1,4 +1,5 @@
 // @ts-nocheck
+import * as React from "react";
 import { Link } from "@inertiajs/react";
 import { Compass } from "lucide-react";
 
@@ -19,7 +20,7 @@ function isPathActive(currentPath: string, targetPath: string) {
     return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
 }
 
-export function NavMain({
+export const NavMain = React.memo(function NavMain({
     items,
     currentPath,
     label = "Workspace",
@@ -54,7 +55,7 @@ export function NavMain({
                                     isActive && "bg-emerald-400/10 text-white ring-1 ring-emerald-400/20",
                                 )}
                             >
-                                <Link href={item.href} className="flex w-full items-center gap-3 group-data-[collapsible=icon]:justify-center">
+                                <Link href={item.href} prefetch className="flex w-full items-center gap-3 group-data-[collapsible=icon]:justify-center">
                                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
                                         {Icon ? <Icon className={cn("h-4 w-4", isActive ? "text-white" : "text-emerald-300")} /> : null}
                                     </div>
@@ -67,4 +68,4 @@ export function NavMain({
             </SidebarMenu>
         </SidebarGroup>
     );
-}
+});

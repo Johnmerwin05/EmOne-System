@@ -1,6 +1,7 @@
 // @ts-nocheck
 "use client";
 
+import * as React from "react";
 import {
     BadgeCheck,
     Bell,
@@ -31,21 +32,24 @@ import {
     useSidebar,
 } from "@/Components/ui/sidebar";
 
-export function NavUser({ user }) {
+export const NavUser = React.memo(function NavUser({ user }) {
     const { isMobile } = useSidebar();
     const [logoutOpen, setLogoutOpen] = useState(false);
 
-    const handleLogout = () => {
+    const handleLogout = React.useCallback(() => {
         router.post(route("logout"));
-    };
+    }, []);
 
-    const initials =
-        user?.name
-            ?.split(" ")
-            ?.map((part) => part[0])
-            ?.join("")
-            ?.slice(0, 2)
-            ?.toUpperCase() || "EM";
+    const initials = React.useMemo(
+        () =>
+            user?.name
+                ?.split(" ")
+                ?.map((part) => part[0])
+                ?.join("")
+                ?.slice(0, 2)
+                ?.toUpperCase() || "EM",
+        [user?.name],
+    );
 
     return (
         <>
@@ -158,4 +162,4 @@ export function NavUser({ user }) {
             </SidebarMenu>
         </>
     );
-}
+});

@@ -253,7 +253,7 @@ export default function EmployeeIndex() {
                             </p>
                         </div>
                         <div className="flex gap-2">
-                            <Link href="/hris/employees/create">
+                            <Link href="/hris/employees/create" prefetch>
                                 <Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">
                                     <Plus className="w-4 h-4" />
                                     Add employee
@@ -439,6 +439,7 @@ export default function EmployeeIndex() {
                                                 >
                                                     <Link
                                                         href={`/hris/employees/${employee.id}/edit`}
+                                                        prefetch
                                                     >
                                                         <Edit3 className="w-4 h-4" />
                                                         Edit

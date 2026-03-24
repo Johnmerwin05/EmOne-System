@@ -1,4 +1,5 @@
 // @ts-nocheck
+import * as React from "react";
 import { Link, usePage } from "@inertiajs/react";
 import { ChevronRight } from "lucide-react";
 
@@ -8,20 +9,24 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } fr
 import { useActiveModule } from "@/hooks/use-active-module";
 import { cn } from "@/lib/utils";
 
-export function AppSidebar({ ...props }) {
+export const AppSidebar = React.memo(function AppSidebar({ ...props }) {
     const { props: pageProps } = usePage();
     const { moduleConfig, currentPath } = useActiveModule();
-    const user = pageProps.auth?.user
-        ? {
-              name: pageProps.auth.user.name,
-              email: pageProps.auth.user.email,
-              avatar: null,
-          }
-        : {
-              name: "EmOne User",
-              email: "user@emone.system",
-              avatar: null,
-          };
+    const user = React.useMemo(
+        () =>
+            pageProps.auth?.user
+                ? {
+                      name: pageProps.auth.user.name,
+                      email: pageProps.auth.user.email,
+                      avatar: null,
+                  }
+                : {
+                      name: "EmOne User",
+                      email: "user@emone.system",
+                      avatar: null,
+                  },
+        [pageProps.auth?.user?.email, pageProps.auth?.user?.name],
+    );
     const ModuleIcon = moduleConfig.icon;
 
     return (
@@ -42,6 +47,7 @@ export function AppSidebar({ ...props }) {
                     <div className="rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.25)] backdrop-blur-xl">
                         <Link
                             href="/"
+                            prefetch
                             className="flex items-center gap-3 rounded-3xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10 group-data-[collapsible=icon]:justify-center"
                         >
                             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/20">
@@ -71,6 +77,7 @@ export function AppSidebar({ ...props }) {
                         <p className="mt-3 text-sm leading-6 text-slate-300">{moduleConfig.description}</p>
                         <Link
                             href="/"
+                            prefetch
                             className={cn(
                                 "mt-4 inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white",
                                 currentPath === "/" && "border-emerald-400/20 bg-emerald-400/10 text-emerald-100",
@@ -92,4 +99,4 @@ export function AppSidebar({ ...props }) {
             <SidebarRail />
         </Sidebar>
     );
-}
+});

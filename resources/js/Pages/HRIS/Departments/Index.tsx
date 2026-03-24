@@ -24,6 +24,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { deleteDepartment, fetchDepartments } from "@/services/departments";
 import type { Department, DepartmentFilterValues } from "@/types/department";
@@ -58,18 +59,30 @@ export default function DepartmentIndexPage() {
     }, [filters.search, meta.current_page]);
 
     const loadDepartments = async (targetPage = 1) => {
+        const params = {
+            ...filters,
+            page: targetPage,
+            per_page: 10,
+        };
+        const cacheKey = buildListCacheKey("departments", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setDepartments(cached.data);
+            setMeta(cached.meta);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetchDepartments({
-                ...filters,
-                page: targetPage,
-                per_page: 10,
-            });
+            const response = await fetchDepartments(params);
 
             setDepartments(response.data);
             setMeta(response.meta);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load departments right now.");
         } finally {
@@ -107,6 +120,7 @@ export default function DepartmentIndexPage() {
                     description: "The department could not be removed.",
                 },
             });
+            invalidateListCache("departments");
             setDeleting(null);
 
             const nextPage = departments.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -158,10 +172,10 @@ export default function DepartmentIndexPage() {
                             <p className="mt-1 text-sm text-slate-400">Search departments by code or name, then create or update records on dedicated pages.</p>
                         </div>
                         <div className="flex gap-2">
-                            <Link href="/hris/departments/create">
+                            <Link href="/hris/departments/create" prefetch>
                                 <Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">Add department</Button>
                             </Link>
-                            <Button type="button" variant="outline" onClick={() => void loadDepartments(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white">
+                            <Button type="button" variant="outline" onClick={() => { invalidateListCache("departments"); void loadDepartments(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white">
                                 <RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                                 Refresh
                             </Button>
@@ -243,4 +257,3 @@ export default function DepartmentIndexPage() {
         </ManagementWorkspaceShell>
     );
 }
-

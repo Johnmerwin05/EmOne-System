@@ -31,6 +31,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { ALL_DEPARTMENTS_VALUE, ALL_SECTIONS_VALUE } from "@/Pages/HRIS/Employees/shared";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
@@ -68,15 +69,29 @@ export default function PositionIndexPage() {
     }, [filters.search, filters.department_id, filters.section_id, meta.current_page]);
 
     const loadPositions = async (targetPage = 1) => {
+        const params = { ...filters, page: targetPage, per_page: 10 };
+        const cacheKey = buildListCacheKey("positions", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setPositions(cached.data);
+            setMeta(cached.meta);
+            setDepartments(cached.options.departments);
+            setSections(cached.options.sections);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetchPositions({ ...filters, page: targetPage, per_page: 10 });
+            const response = await fetchPositions(params);
             setPositions(response.data);
             setMeta(response.meta);
             setDepartments(response.options.departments);
             setSections(response.options.sections);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load positions right now.");
         } finally {
@@ -108,6 +123,7 @@ export default function PositionIndexPage() {
                     description: "The position could not be removed.",
                 },
             });
+            invalidateListCache("positions");
             setDeleting(null);
 
             const nextPage = positions.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -139,8 +155,8 @@ export default function PositionIndexPage() {
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div><h2 className="text-xl font-semibold text-white">Position directory</h2><p className="mt-1 text-sm text-slate-400">Search positions by code or name and filter them by department and section.</p></div>
                         <div className="flex gap-2">
-                            <Link href="/hris/positions/create"><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add position</Button></Link>
-                            <Button type="button" variant="outline" onClick={() => void loadPositions(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+                            <Link href="/hris/positions/create" prefetch><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add position</Button></Link>
+                            <Button type="button" variant="outline" onClick={() => { invalidateListCache("positions"); void loadPositions(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
                         </div>
                     </div>
 

@@ -19,6 +19,7 @@ import {
 } from "@/Components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/Components/ui/table";
 import { buildPagination } from "@/lib/pagination";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { toast } from "@/lib/toast";
 import { createLeaveType, deleteLeaveType, fetchLeaveTypes } from "@/services/leave-types";
 import type { LeaveType, LeaveTypeFilterValues, LeaveTypeFormValues, LeaveTypeListParams, LeaveTypePayload } from "@/types/leave-type";
@@ -63,6 +64,15 @@ export default function LeaveTypeIndex() {
 
     const loadLeaveTypes = async (targetPage = 1) => {
         const params: LeaveTypeListParams = { ...filters, page: targetPage, per_page: 10 };
+        const cacheKey = buildListCacheKey("leave-types", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setLeaveTypes(cached.data);
+            setMeta(cached.meta);
+            setLoading(false);
+            return;
+        }
 
         try {
             setLoading(true);
@@ -70,6 +80,7 @@ export default function LeaveTypeIndex() {
             const response = await fetchLeaveTypes(params);
             setLeaveTypes(response.data);
             setMeta(response.meta);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load leave types right now.");
         } finally {
@@ -107,6 +118,7 @@ export default function LeaveTypeIndex() {
                 success: { title: "Leave type created", description: "The leave type was created successfully." },
                 error: { title: "Save failed", description: "The leave type could not be created." },
             });
+            invalidateListCache("leave-types");
 
             setDialogOpen(false);
             setForm(emptyForm);
@@ -132,6 +144,7 @@ export default function LeaveTypeIndex() {
                 success: { title: "Leave type deleted", description: "The leave type was removed successfully." },
                 error: { title: "Delete failed", description: "The leave type could not be removed." },
             });
+            invalidateListCache("leave-types");
             setDeleting(null);
             await loadLeaveTypes(meta.current_page);
         } catch {
@@ -174,7 +187,7 @@ export default function LeaveTypeIndex() {
                         </div>
                         <div className="flex gap-2">
                             <Button onClick={openCreateDialog} className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400"><Plus className="h-4 w-4" />Add leave type</Button>
-                            <Button type="button" variant="outline" onClick={() => void loadLeaveTypes(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button>
+                            <Button type="button" variant="outline" onClick={() => { invalidateListCache("leave-types"); void loadLeaveTypes(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh</Button>
                         </div>
                     </div>
                     <div className="mt-5">

@@ -24,6 +24,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
 import { deleteRole, fetchRoles } from "@/services/roles";
@@ -58,13 +59,25 @@ export default function RoleIndexPage() {
     }, [filters.search, meta.current_page]);
 
     const loadRoles = async (targetPage = 1) => {
+        const params = { ...filters, page: targetPage, per_page: 10 };
+        const cacheKey = buildListCacheKey("roles", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setRoles(cached.data);
+            setMeta(cached.meta);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetchRoles({ ...filters, page: targetPage, per_page: 10 });
+            const response = await fetchRoles(params);
             setRoles(response.data);
             setMeta(response.meta);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load roles right now.");
         } finally {
@@ -98,6 +111,7 @@ export default function RoleIndexPage() {
                         "The role could not be removed.",
                 }),
             });
+            invalidateListCache("roles");
             setDeleting(null);
 
             const nextPage = roles.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -130,8 +144,8 @@ export default function RoleIndexPage() {
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div><h2 className="text-xl font-semibold text-white">Role directory</h2><p className="mt-1 text-sm text-slate-400">Create and update roles used by the EmOne access model.</p></div>
                         <div className="flex gap-2">
-                            <Link href="/maintenance/roles/create"><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add role</Button></Link>
-                            <Button type="button" variant="outline" onClick={() => void loadRoles(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+                            <Link href="/maintenance/roles/create" prefetch><Button className="h-11 rounded-2xl bg-emerald-500 px-5 text-white hover:bg-emerald-400">Add role</Button></Link>
+                            <Button type="button" variant="outline" onClick={() => { invalidateListCache("roles"); void loadRoles(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
                         </div>
                     </div>
 

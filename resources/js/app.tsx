@@ -7,14 +7,24 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const pages = import.meta.glob('./Pages/**/*.tsx');
+const pageCache = new Map<string, Promise<unknown>>();
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
-    resolve: (name) =>
-        resolvePageComponent(
-            `./Pages/${name}.tsx`,
-            import.meta.glob('./Pages/**/*.tsx'),
-        ),
+    resolve: (name) => {
+        const pageName = `./Pages/${name}.tsx`;
+        const cached = pageCache.get(pageName);
+
+        if (cached) {
+            return cached;
+        }
+
+        const resolved = resolvePageComponent(pageName, pages);
+        pageCache.set(pageName, resolved);
+
+        return resolved;
+    },
     setup({ el, App, props }) {
         const root = createRoot(el);
 

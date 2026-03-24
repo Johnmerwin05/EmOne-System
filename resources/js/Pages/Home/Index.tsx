@@ -20,10 +20,6 @@ export default function HomeIndex() {
             ?.slice(0, 2)
             ?.toUpperCase() || "EM";
 
-    React.useEffect(() => {
-        setSelectedModule(getStoredModuleId());
-    }, []);
-
     return (
         <>
             <Head title="Homepage" />
@@ -110,6 +106,7 @@ export default function HomeIndex() {
                                         <Link
                                             key={module.id}
                                             href={module.defaultRoute}
+                                            prefetch
                                             onClick={() => {
                                                 setStoredModuleId(module.id);
                                                 setSelectedModule(module.id);

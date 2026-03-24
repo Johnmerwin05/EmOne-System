@@ -31,6 +31,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { buildListCacheKey, getCachedList, invalidateListCache, setCachedList } from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { ALL_DEPARTMENTS_VALUE } from "@/Pages/HRIS/Employees/shared";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
@@ -67,19 +68,32 @@ export default function SectionIndexPage() {
     }, [filters.search, filters.department_id, meta.current_page]);
 
     const loadSections = async (targetPage = 1) => {
+        const params = {
+            ...filters,
+            page: targetPage,
+            per_page: 10,
+        };
+        const cacheKey = buildListCacheKey("sections", params);
+        const cached = getCachedList(cacheKey);
+
+        if (cached) {
+            setSections(cached.data);
+            setMeta(cached.meta);
+            setDepartments(cached.options.departments);
+            setLoading(false);
+            return;
+        }
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await fetchSections({
-                ...filters,
-                page: targetPage,
-                per_page: 10,
-            });
+            const response = await fetchSections(params);
 
             setSections(response.data);
             setMeta(response.meta);
             setDepartments(response.options.departments);
+            setCachedList(cacheKey, response);
         } catch {
             setError("Unable to load sections right now.");
         } finally {
@@ -111,6 +125,7 @@ export default function SectionIndexPage() {
                     description: "The section could not be removed.",
                 },
             });
+            invalidateListCache("sections");
             setDeleting(null);
 
             const nextPage = sections.length === 1 && meta.current_page > 1 ? meta.current_page - 1 : meta.current_page;
@@ -143,8 +158,8 @@ export default function SectionIndexPage() {
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div><h2 className="text-xl font-semibold text-white">Section directory</h2><p className="mt-1 text-sm text-slate-400">Search by code or name and filter sections by department.</p></div>
                         <div className="flex gap-2">
-                            <Link href="/hris/sections/create"><Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">Add section</Button></Link>
-                            <Button type="button" variant="outline" onClick={() => void loadSections(meta.current_page)} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+                            <Link href="/hris/sections/create" prefetch><Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">Add section</Button></Link>
+                            <Button type="button" variant="outline" onClick={() => { invalidateListCache("sections"); void loadSections(meta.current_page); }} className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"><RefreshCcw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
                         </div>
                     </div>
 

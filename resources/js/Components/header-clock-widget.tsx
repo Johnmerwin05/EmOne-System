@@ -1,6 +1,6 @@
 import { router, usePage } from "@inertiajs/react";
 import { Clock3, LoaderCircle, LogIn, LogOut } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ClockTermsDialog } from "@/Components/clock-terms-dialog";
 import { Badge } from "@/Components/ui/badge";
@@ -36,23 +36,27 @@ export function HeaderClockWidget() {
         return "secondary";
     }, [clock?.has_completed_attendance_today, clock?.is_clocked_in]);
 
-    const actionLabel = clock?.can_clock_out
-        ? "Clock out"
-        : clock?.has_completed_attendance_today
-          ? "Completed today"
-          : "Clock in";
-    const disabled = busy || (!clock?.can_clock_in && !clock?.can_clock_out);
-    const actionMode = clock?.can_clock_out ? "clock-out" : "clock-in";
+    const actionLabel = useMemo(
+        () =>
+            clock?.can_clock_out
+                ? "Clock out"
+                : clock?.has_completed_attendance_today
+                  ? "Completed today"
+                  : "Clock in",
+        [clock?.can_clock_out, clock?.has_completed_attendance_today],
+    );
+    const disabled = useMemo(() => busy || (!clock?.can_clock_in && !clock?.can_clock_out), [busy, clock?.can_clock_in, clock?.can_clock_out]);
+    const actionMode = useMemo(() => (clock?.can_clock_out ? "clock-out" : "clock-in"), [clock?.can_clock_out]);
 
-    const handleAction = () => {
+    const handleAction = useCallback(() => {
         if (!clock?.can_clock_in && !clock?.can_clock_out) {
             return;
         }
 
         setTermsOpen(true);
-    };
+    }, [clock?.can_clock_in, clock?.can_clock_out]);
 
-    const handleConfirmedAction = async () => {
+    const handleConfirmedAction = useCallback(async () => {
         if (!clock?.can_clock_in && !clock?.can_clock_out) {
             return;
         }
@@ -90,7 +94,7 @@ export function HeaderClockWidget() {
         } finally {
             setBusy(false);
         }
-    };
+    }, [clock?.can_clock_in, clock?.can_clock_out]);
 
     if (!clock) {
         return null;
