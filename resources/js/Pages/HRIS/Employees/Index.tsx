@@ -439,7 +439,6 @@ export default function EmployeeIndex() {
                                                 >
                                                     <Link
                                                         href={`/hris/employees/${employee.id}/edit`}
-                                                        prefetch
                                                     >
                                                         <Edit3 className="w-4 h-4" />
                                                         Edit

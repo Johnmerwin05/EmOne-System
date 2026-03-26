@@ -1,11 +1,12 @@
 // @ts-nocheck
 import { router } from "@inertiajs/react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
+import { invalidateListCache } from "@/lib/list-cache";
 import { createDepartment, updateDepartment } from "@/services/departments";
 import type { DepartmentFormValues } from "@/types/department";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
@@ -29,6 +30,13 @@ export default function DepartmentFormPage({
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        setForm({ ...emptyForm, ...department });
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [department, mode]);
 
     const title = useMemo(
         () => (isEdit ? "Edit Department" : "Create Department"),
@@ -74,6 +82,7 @@ export default function DepartmentFormPage({
                 });
             }
 
+            invalidateListCache("departments");
             router.visit("/hris/departments");
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

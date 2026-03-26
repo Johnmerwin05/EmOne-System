@@ -22,6 +22,7 @@ interface ConfirmationDialogProps {
     cancelText?: string;
     onConfirm: () => void;
     loading?: boolean;
+    confirmDisabled?: boolean;
     icon?: LucideIcon;
     tone?: "default" | "destructive";
 }
@@ -35,6 +36,7 @@ export function ConfirmationDialog({
     cancelText = "Cancel",
     onConfirm,
     loading = false,
+    confirmDisabled = false,
     icon: Icon = TriangleAlert,
     tone = "default",
 }: ConfirmationDialogProps) {
@@ -94,7 +96,7 @@ export function ConfirmationDialog({
                     <Button
                         type="button"
                         onClick={onConfirm}
-                        disabled={loading}
+                        disabled={loading || confirmDisabled}
                         className={cn(
                             "h-11 rounded-2xl px-5 text-white",
                             isDestructive

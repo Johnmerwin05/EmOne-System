@@ -59,6 +59,27 @@ export default function PortalLeaveRequestFormPage({
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
+        setForm(
+            buildLeaveRequestForm(
+                leaveRequest
+                    ? {
+                          leave_type_id: String(
+                              leaveRequest.leave_type_id || "",
+                          ),
+                          start_date: leaveRequest.start_date,
+                          end_date: leaveRequest.end_date,
+                          number_of_days: String(leaveRequest.number_of_days),
+                          reason: leaveRequest.reason,
+                      }
+                    : null,
+            ),
+        );
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [leaveRequest, mode]);
+
+    useEffect(() => {
         void loadOptions();
     }, []);
 

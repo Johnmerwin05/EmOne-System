@@ -31,7 +31,6 @@ import {
 import { buildPagination } from "@/lib/pagination";
 import { toast } from "@/lib/toast";
 import {
-    decideLeaveRequest,
     deleteLeaveRequest,
     fetchLeaveRequests,
 } from "@/services/leave-requests";
@@ -75,12 +74,10 @@ export default function PortalLeaveRequestIndex() {
     const [employee, setEmployee] = useState(null);
     const [approvalQueue, setApprovalQueue] = useState<LeaveRequest[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [deletingItem, setDeletingItem] = useState<LeaveRequest | null>(null);
     const [deletingId, setDeletingId] = useState<number | null>(null);
-    const [decisionItem, setDecisionItem] = useState<LeaveRequest | null>(null);
-    const [decisionType, setDecisionType] = useState<"approve" | "reject">("approve");
-    const [processingId, setProcessingId] = useState<number | null>(null);
 
     useEffect(() => {
         const timeout = window.setTimeout(() => {
@@ -95,7 +92,18 @@ export default function PortalLeaveRequestIndex() {
         meta.current_page,
     ]);
 
-    const loadLeaveRequests = async (targetPage = 1) => {
+    useEffect(() => {
+        const interval = window.setInterval(() => {
+            void loadLeaveRequests(meta.current_page, { silent: true });
+        }, 15000);
+
+        return () => window.clearInterval(interval);
+    }, [meta.current_page, filters.search, filters.status, filters.leave_type_id]);
+
+    const loadLeaveRequests = async (
+        targetPage = 1,
+        options?: { silent?: boolean },
+    ) => {
         const params: LeaveRequestListParams = {
             ...filters,
             page: targetPage,
@@ -103,7 +111,11 @@ export default function PortalLeaveRequestIndex() {
         };
 
         try {
-            setLoading(true);
+            if (options?.silent) {
+                setRefreshing(true);
+            } else {
+                setLoading(true);
+            }
             setError("");
 
             const response = await fetchLeaveRequests(params);
@@ -116,34 +128,7 @@ export default function PortalLeaveRequestIndex() {
             setError("Unable to load your leave requests right now.");
         } finally {
             setLoading(false);
-        }
-    };
-
-    const submitDecision = async () => {
-        if (!decisionItem) return;
-
-        try {
-            setProcessingId(decisionItem.id);
-            await toast.promise(decideLeaveRequest(decisionItem.id, { decision: decisionType }), {
-                loading: {
-                    title: decisionType === "approve" ? "Approving leave request" : "Rejecting leave request",
-                    description: "Updating the approval workflow.",
-                },
-                success: {
-                    title: decisionType === "approve" ? "Leave request approved" : "Leave request rejected",
-                    description: "The leave request workflow was updated.",
-                },
-                error: {
-                    title: "Action failed",
-                    description: "The leave request action could not be completed.",
-                },
-            });
-            setDecisionItem(null);
-            await loadLeaveRequests(meta.current_page);
-        } catch {
-            setError("Unable to process this approval action.");
-        } finally {
-            setProcessingId(null);
+            setRefreshing(false);
         }
     };
 
@@ -236,7 +221,7 @@ export default function PortalLeaveRequestIndex() {
                                 className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                             >
                                 <RefreshCcw
-                                    className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+                                    className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`}
                                 />
                                 Refresh
                             </Button>
@@ -504,47 +489,21 @@ export default function PortalLeaveRequestIndex() {
             </SectionCard>
 
             {approvalQueue.length > 0 ? (
-                <SectionCard className="p-0">
-                    <div className="border-b border-white/10 p-5">
-                        <h2 className="text-xl font-semibold text-white">Approvals waiting for me</h2>
-                        <p className="mt-1 text-sm text-slate-400">Requests routed to you by department and section appear here.</p>
-                    </div>
-                    <div className="px-5 pb-2">
-                        <Table className="border-separate border-spacing-y-3 text-left">
-                            <TableHeader>
-                                <TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500">
-                                    <TableHead className="px-4 py-2 font-medium text-slate-500">Employee</TableHead>
-                                    <TableHead className="px-4 py-2 font-medium text-slate-500">Leave</TableHead>
-                                    <TableHead className="px-4 py-2 font-medium text-slate-500">Current Stage</TableHead>
-                                    <TableHead className="px-4 py-2 font-medium text-right text-slate-500">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {approvalQueue.map((item) => (
-                                    <TableRow key={`approval-${item.id}`} className="border-transparent bg-slate-950/40 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
-                                        <TableCell className="rounded-l-3xl border border-r-0 border-white/10 px-4 py-4 align-top">
-                                            <div className="font-medium text-white">{item.employee.full_name}</div>
-                                            <div className="mt-1 text-sm text-slate-400">{item.employee.department} / {item.employee.section || "No section"}</div>
-                                        </TableCell>
-                                        <TableCell className="border border-x-0 border-white/10 px-4 py-4 align-top text-sm text-slate-300">
-                                            <div className="font-medium text-white">{item.leave_type}</div>
-                                            <div className="mt-1">{item.start_date} to {item.end_date}</div>
-                                            <div className="mt-1 text-slate-400">{item.number_of_days} day{item.number_of_days !== 1 ? "s" : ""}</div>
-                                        </TableCell>
-                                        <TableCell className="border border-x-0 border-white/10 px-4 py-4 align-top text-sm text-slate-300">
-                                            <div>{item.current_approval_level || "Completed"}</div>
-                                            <div className="mt-2 text-slate-400">{item.reason}</div>
-                                        </TableCell>
-                                        <TableCell className="rounded-r-3xl border border-l-0 border-white/10 px-4 py-4 align-top">
-                                            <div className="flex justify-end gap-2">
-                                                <Button type="button" onClick={() => { setDecisionType("approve"); setDecisionItem(item); }} disabled={processingId === item.id} className="rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400">Approve</Button>
-                                                <Button type="button" variant="outline" onClick={() => { setDecisionType("reject"); setDecisionItem(item); }} disabled={processingId === item.id} className="rounded-xl border-rose-400/20 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100">Reject</Button>
-                                            </div>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
+                <SectionCard>
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div>
+                            <h2 className="text-xl font-semibold text-white">Approvals waiting for me</h2>
+                            <p className="mt-1 text-sm text-slate-400">
+                                {approvalQueue.length} request{approvalQueue.length !== 1 ? "s" : ""} currently need your action.
+                            </p>
+                        </div>
+                        <Button
+                            asChild
+                            variant="outline"
+                            className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
+                        >
+                            <Link href="/portal/approvals">Open approvals</Link>
+                        </Button>
                     </div>
                 </SectionCard>
             ) : null}
@@ -559,16 +518,6 @@ export default function PortalLeaveRequestIndex() {
                 loading={deletingId === deletingItem?.id}
                 icon={TriangleAlert}
                 tone="destructive"
-            />
-            <ConfirmationDialog
-                open={!!decisionItem}
-                onOpenChange={(open) => !open && setDecisionItem(null)}
-                title={decisionType === "approve" ? "Approve leave request?" : "Reject leave request?"}
-                description={decisionItem ? `${decisionItem.employee.full_name} requested ${decisionItem.number_of_days} day(s) of ${decisionItem.leave_type}.` : ""}
-                confirmText={decisionType === "approve" ? "Approve Request" : "Reject Request"}
-                onConfirm={submitDecision}
-                loading={processingId === decisionItem?.id}
-                tone={decisionType === "approve" ? "default" : "destructive"}
             />
         </PortalLeaveWorkspaceShell>
     );

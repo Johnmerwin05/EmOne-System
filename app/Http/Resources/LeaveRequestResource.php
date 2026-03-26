@@ -23,9 +23,25 @@ class LeaveRequestResource extends JsonResource
             );
         $canDelete = $canEdit;
         $canDecide = $this->status === 'Pending' && $user && (int) $this->current_approver_user_id === (int) $user->id;
+        $availableBalance = null;
+        $requiredBalance = null;
+        $hasSufficientBalance = null;
+        $balanceMessage = null;
+
+        if ($this->relationLoaded('employee') && $this->employee && $this->relationLoaded('leaveType') && $this->leaveType) {
+            $balanceService = app(LeaveBalanceService::class);
+            $availableBalance = $balanceService->availableBalance($this->employee, $this->leaveType);
+            $requiredBalance = $balanceService->deductionAmount($this->leaveType, (float) $this->number_of_days);
+            $hasSufficientBalance = $availableBalance === INF || $availableBalance >= $requiredBalance;
+            $balanceMessage = $hasSufficientBalance
+                ? 'Sufficient leave balance available for approval.'
+                : 'The employee does not have enough leave balance for approval.';
+        }
 
         return [
             'id' => $this->id,
+            'request_type' => 'leave',
+            'request_type_label' => 'Leave Request',
             'employee_id' => $this->employee_id,
             'leave_type_id' => $this->leave_type_id,
             'employee' => $this->whenLoaded('employee', fn () => [
@@ -80,6 +96,12 @@ class LeaveRequestResource extends JsonResource
                         'section' => $approval->approver->employee?->section,
                     ],
                 ])->values()),
+            ],
+            'approval_checks' => [
+                'available_balance' => $availableBalance !== null && $availableBalance !== INF ? round((float) $availableBalance, 2) : null,
+                'required_balance' => $requiredBalance !== null ? round((float) $requiredBalance, 2) : null,
+                'has_sufficient_balance' => $hasSufficientBalance,
+                'balance_message' => $balanceMessage,
             ],
             'submitted_at' => optional($this->submitted_at)->toISOString(),
             'approved_at' => optional($this->approved_at)->toISOString(),

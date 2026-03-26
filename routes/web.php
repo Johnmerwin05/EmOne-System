@@ -4,6 +4,7 @@ use App\Http\Controllers\ClockController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
 use App\Http\Controllers\LeaveTypePageController;
+use App\Http\Controllers\PortalApprovalPageController;
 use App\Http\Controllers\PortalLeaveRequestPageController;
 use App\Http\Controllers\PortalDashboardController;
 use App\Http\Controllers\PositionPageController;
@@ -21,6 +22,7 @@ Route::get('/', fn () => Inertia::render('Home/Index'))
 
 Route::middleware('auth')->group(function () {
     Route::get('/portal', PortalDashboardController::class)->name('portal.dashboard');
+    Route::get('/portal/approvals', PortalApprovalPageController::class)->name('portal.approvals');
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
     Route::post('/clock/in', [ClockController::class, 'clockIn'])->name('clock.in');
     Route::post('/clock/out', [ClockController::class, 'clockOut'])->name('clock.out');

@@ -17,6 +17,8 @@ export interface LeaveApproverStep {
 
 export interface LeaveRequest {
     id: number;
+    request_type?: string;
+    request_type_label?: string;
     employee_id: number;
     leave_type_id: number | null;
     employee: {
@@ -58,6 +60,12 @@ export interface LeaveRequest {
             section: string | null;
         } | null;
         steps?: LeaveApproverStep[];
+    };
+    approval_checks?: {
+        available_balance: number | null;
+        required_balance: number | null;
+        has_sufficient_balance: boolean | null;
+        balance_message: string | null;
     };
     actions: {
         can_edit: boolean;

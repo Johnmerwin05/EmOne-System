@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/Components/ui/radio-group";
+import { invalidateListCache } from "@/lib/list-cache";
 import {
     Select,
     SelectContent,
@@ -83,6 +84,17 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
     }, []);
 
     useEffect(() => {
+        const nextForm = { ...emptyForm, ...user };
+        setForm(nextForm);
+        setEmployeeSearch("");
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+        setUsernameState("idle");
+        void loadEmployees("", nextForm.employee_id);
+    }, [user, mode]);
+
+    useEffect(() => {
         const timeout = window.setTimeout(() => {
             void loadEmployees(employeeSearch);
         }, 250);
@@ -154,7 +166,10 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
         }
     };
 
-    const loadEmployees = async (searchValue: string) => {
+    const loadEmployees = async (
+        searchValue: string,
+        employeeId = form.employee_id,
+    ) => {
         try {
             setLoadingEmployees(true);
             const response = await fetchEmployees({
@@ -165,10 +180,10 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
                 per_page: 50,
             });
             let currentEmployee = null;
-            if (form.employee_id) {
+            if (employeeId) {
                 try {
                     const employeeResponse = await fetchEmployee(
-                        Number(form.employee_id),
+                        Number(employeeId),
                     );
                     currentEmployee = employeeResponse.data;
                 } catch {
@@ -289,6 +304,7 @@ export default function UserFormPage({ mode, user }: UserFormProps) {
                 });
             }
 
+            invalidateListCache("users");
             router.visit("/maintenance/users");
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

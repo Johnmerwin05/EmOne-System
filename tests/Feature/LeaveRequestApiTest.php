@@ -124,6 +124,174 @@ class LeaveRequestApiTest extends TestCase
             ->assertJsonPath('data.approver_information.current_approver.id', $manager->id);
     }
 
+    public function test_supervisor_approval_feed_is_limited_to_same_department_and_section(): void
+    {
+        $supervisor = $this->createUserWithEmployee('Supervisor', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $this->createUserWithEmployee('Manager', [
+            'department' => 'IT',
+            'section' => 'Leadership',
+        ]);
+        $sameTeam = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $sameDepartmentDifferentSection = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Support',
+        ]);
+        $this->createUserWithEmployee('Supervisor', [
+            'department' => 'IT',
+            'section' => 'Support',
+        ]);
+        $otherDepartment = $this->createUserWithEmployee('Staff', [
+            'department' => 'HR',
+            'section' => 'Recruitment',
+        ]);
+        $this->createUserWithEmployee('Supervisor', [
+            'department' => 'HR',
+            'section' => 'Recruitment',
+        ]);
+        $this->createUserWithEmployee('Manager', [
+            'department' => 'HR',
+            'section' => 'Leadership',
+        ]);
+        $leaveType = $this->createLeaveType('VL', 'Vacation Leave');
+
+        $visibleRequest = $this->createLeaveRequest($sameTeam, $leaveType, 'Same team');
+        $hiddenSameDepartment = $this->createLeaveRequest($sameDepartmentDifferentSection, $leaveType, 'Different section');
+        $hiddenOtherDepartment = $this->createLeaveRequest($otherDepartment, $leaveType, 'Different department');
+
+        $response = $this
+            ->actingAs($supervisor)
+            ->getJson('/api/portal/approvals');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('permissions.role_scope', 'Department and section requests');
+
+        $requestIds = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertContains($visibleRequest->id, $requestIds);
+        $this->assertNotContains($hiddenSameDepartment->id, $requestIds);
+        $this->assertNotContains($hiddenOtherDepartment->id, $requestIds);
+    }
+
+    public function test_manager_approval_feed_shows_same_department_requests(): void
+    {
+        $manager = $this->createUserWithEmployee('Manager', [
+            'department' => 'IT',
+            'section' => 'Leadership',
+        ]);
+        $this->createUserWithEmployee('Supervisor', [
+            'department' => 'IT',
+            'section' => 'Support',
+        ]);
+        $sameDepartment = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Support',
+        ]);
+        $otherDepartment = $this->createUserWithEmployee('Staff', [
+            'department' => 'HR',
+            'section' => 'Recruitment',
+        ]);
+        $this->createUserWithEmployee('Supervisor', [
+            'department' => 'HR',
+            'section' => 'Recruitment',
+        ]);
+        $this->createUserWithEmployee('Manager', [
+            'department' => 'HR',
+            'section' => 'Leadership',
+        ]);
+        $leaveType = $this->createLeaveType('VL', 'Vacation Leave');
+
+        $visibleRequest = $this->createLeaveRequest($sameDepartment, $leaveType, 'Same department');
+        $hiddenRequest = $this->createLeaveRequest($otherDepartment, $leaveType, 'Other department');
+
+        $response = $this
+            ->actingAs($manager)
+            ->getJson('/api/portal/approvals');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('permissions.role_scope', 'Department requests');
+
+        $requestIds = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertContains($visibleRequest->id, $requestIds);
+        $this->assertNotContains($hiddenRequest->id, $requestIds);
+    }
+
+    public function test_regular_employee_only_sees_own_requests_on_approval_page(): void
+    {
+        $this->createUserWithEmployee('Supervisor', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $this->createUserWithEmployee('Manager', [
+            'department' => 'IT',
+            'section' => 'Leadership',
+        ]);
+        $employee = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $coworker = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $leaveType = $this->createLeaveType('VL', 'Vacation Leave');
+
+        $ownRequest = $this->createLeaveRequest($employee, $leaveType, 'Own request');
+        $otherRequest = $this->createLeaveRequest($coworker, $leaveType, 'Other request');
+
+        $response = $this
+            ->actingAs($employee)
+            ->getJson('/api/portal/approvals');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('permissions.can_decide', false)
+            ->assertJsonPath('permissions.role_scope', 'My requests');
+
+        $requestIds = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertContains($ownRequest->id, $requestIds);
+        $this->assertNotContains($otherRequest->id, $requestIds);
+    }
+
+    public function test_regular_employee_cannot_approve_leave_requests(): void
+    {
+        $requester = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $coworker = $this->createUserWithEmployee('Staff', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $supervisor = $this->createUserWithEmployee('Supervisor', [
+            'department' => 'IT',
+            'section' => 'Development',
+        ]);
+        $leaveType = $this->createLeaveType('VL', 'Vacation Leave');
+
+        $leaveRequest = $this->createLeaveRequest($coworker, $leaveType, 'Needs approval');
+
+        $this
+            ->actingAs($requester)
+            ->postJson("/api/leave-requests/{$leaveRequest->id}/decision", [
+                'decision' => 'approve',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('decision');
+    }
+
     protected function createUserWithEmployee(string $roleName, array $employeeAttributes = []): User
     {
         $role = Role::firstOrCreate([
@@ -172,5 +340,22 @@ class LeaveRequestApiTest extends TestCase
             'reset_cycle' => 'yearly',
             'carry_over_policy' => 'none',
         ]);
+    }
+
+    protected function createLeaveRequest(User $requester, LeaveType $leaveType, string $reason)
+    {
+        $response = $this
+            ->actingAs($requester)
+            ->postJson('/api/leave-requests', [
+                'leave_type_id' => $leaveType->id,
+                'start_date' => '2026-04-01',
+                'end_date' => '2026-04-01',
+                'number_of_days' => 1,
+                'reason' => $reason,
+            ]);
+
+        $response->assertCreated();
+
+        return \App\Models\LeaveRequest::query()->findOrFail($response->json('data.id'));
     }
 }

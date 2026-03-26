@@ -65,6 +65,14 @@ export default function EmployeeFormPage({
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState("");
 
+    useEffect(() => {
+        setForm(buildEmployeeForm(employee));
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+        setUsernameState("idle");
+    }, [employee, mode]);
+
     const title = useMemo(
         () => (isEdit ? "Edit Employee" : "Create Employee"),
         [isEdit],

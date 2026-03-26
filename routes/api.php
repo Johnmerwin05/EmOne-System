@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\LeaveTypeController;
 use App\Http\Controllers\Api\PositionController;
+use App\Http\Controllers\Api\PortalApprovalController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SystemSettingController;
@@ -23,6 +24,7 @@ Route::middleware(['web', 'auth'])
     ->name('api.')
     ->group(function () {
         Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
+        Route::get('portal/approvals', [PortalApprovalController::class, 'index'])->name('portal.approvals.index');
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
         Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
         Route::apiResource('employees', EmployeeController::class);

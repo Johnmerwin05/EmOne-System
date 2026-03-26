@@ -1,10 +1,11 @@
 // @ts-nocheck
 import { router } from "@inertiajs/react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
+import { invalidateListCache } from "@/lib/list-cache";
 import {
     Select,
     SelectContent,
@@ -54,6 +55,34 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
+    useEffect(() => {
+        setForm({
+            ...emptyForm,
+            leave_type_code: leaveType.leave_type_code,
+            leave_type_name: leaveType.leave_type_name,
+            description: leaveType.description || "",
+            default_allocation:
+                leaveType.default_allocation !== null
+                    ? String(leaveType.default_allocation)
+                    : "",
+            allocation_type: leaveType.allocation_type,
+            accrual_rate:
+                leaveType.accrual_rate !== null
+                    ? String(leaveType.accrual_rate)
+                    : "",
+            yearly_cap:
+                leaveType.yearly_cap !== null
+                    ? String(leaveType.yearly_cap)
+                    : "",
+            accrual_start_policy: leaveType.accrual_start_policy,
+            reset_cycle: leaveType.reset_cycle,
+            carry_over_policy: leaveType.carry_over_policy || "none",
+        });
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [leaveType, mode]);
+
     const title = useMemo(() => (isEdit ? "Edit Leave Type" : "Leave Type"), [isEdit]);
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -91,6 +120,7 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
                 },
             });
 
+            invalidateListCache("leave-types");
             router.visit("/hris/leaves");
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

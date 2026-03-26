@@ -43,12 +43,10 @@ export function NavMaintenances({ maintenances }) {
                         >
                             <SidebarMenuButton
                                 asChild
+                                isActive={isActive}
                                 tooltip={item.name}
-                                data-active={isActive}
                                 className={cn(
-                                    "h-12 items-center justify-start rounded-xl px-3 text-slate-300 transition duration-200 hover:bg-white/10 hover:text-white group-data-[collapsible=icon]:!size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-transparent",
-                                    isActive &&
-                                        "bg-sky-400/10 text-white ring-1 ring-sky-400/20",
+                                    "h-12 items-center justify-start rounded-xl border border-transparent px-3 text-slate-300 transition duration-200 hover:bg-white/10 hover:text-white group-data-[collapsible=icon]:!size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-transparent data-[active=true]:border-sky-400/20 data-[active=true]:bg-sky-400/10 data-[active=true]:text-white data-[active=true]:ring-1 data-[active=true]:ring-sky-400/15 data-[active=true]:shadow-[inset_3px_0_0_rgba(56,189,248,0.55)] dark:data-[active=true]:bg-sky-400/12 dark:data-[active=true]:text-sky-50 group-data-[collapsible=icon]:data-[active=true]:border-transparent group-data-[collapsible=icon]:data-[active=true]:bg-transparent group-data-[collapsible=icon]:data-[active=true]:ring-0 group-data-[collapsible=icon]:data-[active=true]:shadow-none",
                                 )}
                             >
                                 <Link
@@ -59,7 +57,9 @@ export function NavMaintenances({ maintenances }) {
                                         <item.icon
                                             className={cn(
                                                 "h-4 w-4",
-                                                "text-sky-300",
+                                                isActive
+                                                    ? "text-sky-50"
+                                                    : "text-sky-300",
                                             )}
                                         />
                                     </div>

@@ -66,6 +66,7 @@ export const moduleConfigs: ModuleConfig[] = [
             { label: "DTR", href: "/portal/dtr", icon: Clock3 },
             { label: "Payslips", href: "/portal/payslips", icon: Receipt },
             { label: "Leave Requests", href: "/portal/leave-request", icon: CalendarDays },
+            { label: "Approvals", href: "/portal/approvals", icon: ClipboardCheck },
             { label: "Overtime Requests", href: "/portal/overtime", icon: Activity },
             { label: "Profile", href: "/profile", icon: User },
         ],

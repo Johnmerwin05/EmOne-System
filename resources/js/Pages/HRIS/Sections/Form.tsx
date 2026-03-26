@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "@/Components/ui/button";
 import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
+import { invalidateListCache } from "@/lib/list-cache";
 import {
     Select,
     SelectContent,
@@ -38,6 +39,13 @@ export default function SectionFormPage({ mode, section }: SectionFormProps) {
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        setForm({ ...emptyForm, ...section });
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [section, mode]);
 
     const title = useMemo(
         () => (isEdit ? "Edit Section" : "Create Section"),
@@ -103,6 +111,7 @@ export default function SectionFormPage({ mode, section }: SectionFormProps) {
                 });
             }
 
+            invalidateListCache("sections");
             router.visit("/hris/sections");
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

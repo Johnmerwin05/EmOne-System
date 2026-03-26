@@ -77,6 +77,74 @@ class LeaveRequestService
         ];
     }
 
+    public function listApprovalsForUser(User $user, array $filters, int $perPage = 10, int $page = 1): array
+    {
+        $query = $this->visibleLeaveRequestsQueryForUser($user, $filters['search'] ?? null)
+            ->when($filters['status'] !== '', fn (Builder $builder) => $builder->where('status', $filters['status']))
+            ->when(
+                $filters['request_type'] !== '' && $filters['request_type'] !== 'leave',
+                fn (Builder $builder) => $builder->whereRaw('1 = 0')
+            );
+
+        $leaveRequests = $query
+            ->latest('submitted_at')
+            ->latest('id')
+            ->paginate($perPage, ['*'], 'page', $page);
+
+        $leaveRequests->getCollection()->each(function (LeaveRequest $leaveRequest) {
+            if ($leaveRequest->employee) {
+                $summary = $this->leaveBalanceService->syncEmployeeBalances($leaveRequest->employee);
+                $this->attachComputedBalances($leaveRequest->employee, $summary);
+            }
+        });
+
+        $roleScope = $this->approvalScopeForUser($user);
+        $canDecide = $user->isSupervisor() || $user->isManager() || $user->isAdminLike();
+
+        return [
+            'data' => LeaveRequestResource::collection($leaveRequests->getCollection())->resolve(),
+            'meta' => [
+                'current_page' => $leaveRequests->currentPage(),
+                'last_page' => $leaveRequests->lastPage(),
+                'per_page' => $leaveRequests->perPage(),
+                'total' => $leaveRequests->total(),
+                'from' => $leaveRequests->firstItem(),
+                'to' => $leaveRequests->lastItem(),
+            ],
+            'filters' => $filters,
+            'options' => [
+                'statuses' => ['Pending', 'Approved', 'Rejected'],
+                'request_types' => [
+                    ['value' => 'leave', 'label' => 'Leave Request'],
+                ],
+            ],
+            'summary' => [
+                'pending' => (clone $query)->where('status', 'Pending')->count(),
+                'approved' => (clone $query)->where('status', 'Approved')->count(),
+                'rejected' => (clone $query)->where('status', 'Rejected')->count(),
+                'actionable' => $canDecide
+                    ? (clone $query)
+                        ->where('status', 'Pending')
+                        ->where('current_approver_user_id', $user->id)
+                        ->count()
+                    : 0,
+            ],
+            'permissions' => [
+                'can_decide' => $canDecide,
+                'role_scope' => $roleScope['label'],
+                'role_scope_description' => $roleScope['description'],
+                'can_view_team_requests' => $roleScope['key'] !== 'self',
+            ],
+            'polling' => [
+                'interval_ms' => 15000,
+            ],
+            'sources' => [
+                'leave_enabled' => true,
+                'overtime_enabled' => false,
+            ],
+        ];
+    }
+
     public function createForAuthenticatedEmployee(User $user, array $data): LeaveRequest
     {
         $employee = $this->employeeForUser($user);
@@ -141,6 +209,16 @@ class LeaveRequestService
     public function decide(User $user, LeaveRequest $leaveRequest, array $data): LeaveRequest
     {
         $leaveRequest->load($this->relations());
+
+        if (! $user->isSupervisor() && ! $user->isManager() && ! $user->isAdminLike()) {
+            throw ValidationException::withMessages([
+                'decision' => ['You are not allowed to approve or reject leave requests.'],
+            ]);
+        }
+
+        if (! $this->canViewLeaveRequest($user, $leaveRequest)) {
+            abort(403);
+        }
 
         if ((int) $leaveRequest->current_approver_user_id !== (int) $user->id || $leaveRequest->status !== 'Pending') {
             throw ValidationException::withMessages([
@@ -288,6 +366,112 @@ class LeaveRequestService
             ->where('current_approver_user_id', $user->id)
             ->latest('submitted_at')
             ->latest('id');
+    }
+
+    protected function visibleLeaveRequestsQueryForUser(User $user, ?string $search = null): Builder
+    {
+        $user->loadMissing('employee', 'roles');
+
+        $query = LeaveRequest::query()
+            ->with($this->relations())
+            ->with('employee');
+
+        if ($user->isAdminLike()) {
+            return $query->search($search);
+        }
+
+        $employee = $user->employee;
+
+        if (! $employee) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isManager()) {
+            return $query
+                ->whereHas('employee', fn (Builder $builder) => $builder->where('department', $employee->department))
+                ->search($search);
+        }
+
+        if ($user->isSupervisor()) {
+            return $query
+                ->whereHas('employee', function (Builder $builder) use ($employee) {
+                    $builder
+                        ->where('department', $employee->department)
+                        ->where('section', $employee->section);
+                })
+                ->search($search);
+        }
+
+        return $query
+            ->where('employee_id', $employee->id)
+            ->search($search);
+    }
+
+    protected function canViewLeaveRequest(User $user, LeaveRequest $leaveRequest): bool
+    {
+        $user->loadMissing('employee', 'roles');
+        $leaveRequest->loadMissing('employee');
+
+        if ($user->isAdminLike()) {
+            return true;
+        }
+
+        $employee = $user->employee;
+
+        if (! $employee || ! $leaveRequest->employee) {
+            return false;
+        }
+
+        if ($user->isManager()) {
+            return $leaveRequest->employee->department === $employee->department;
+        }
+
+        if ($user->isSupervisor()) {
+            return $leaveRequest->employee->department === $employee->department
+                && $leaveRequest->employee->section === $employee->section;
+        }
+
+        return (int) $leaveRequest->employee_id === (int) $employee->id;
+    }
+
+    protected function approvalScopeForUser(User $user): array
+    {
+        $user->loadMissing('employee', 'roles');
+
+        if ($user->isAdminLike()) {
+            return [
+                'key' => 'all',
+                'label' => 'All requests',
+                'description' => 'You can review requests across all departments and sections.',
+            ];
+        }
+
+        if ($user->isManager()) {
+            $department = $user->employee?->department ?: 'your department';
+
+            return [
+                'key' => 'department',
+                'label' => 'Department requests',
+                'description' => "You can review requests for employees in {$department}.",
+            ];
+        }
+
+        if ($user->isSupervisor()) {
+            $department = $user->employee?->department ?: 'your department';
+            $section = $user->employee?->section ?: 'your section';
+
+            return [
+                'key' => 'section',
+                'label' => 'Department and section requests',
+                'description' => "You can review requests for employees in {$department} / {$section}.",
+            ];
+        }
+
+        return [
+            'key' => 'self',
+            'label' => 'My requests',
+            'description' => 'You can only view requests that you submitted.',
+        ];
     }
 
     protected function attachComputedBalances(Employee $employee, array $summary): void

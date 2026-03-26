@@ -1,10 +1,11 @@
 // @ts-nocheck
 import { router } from "@inertiajs/react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
+import { invalidateListCache } from "@/lib/list-cache";
 import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
 import { createRole, updateRole } from "@/services/roles";
@@ -26,6 +27,13 @@ export default function RoleFormPage({ mode, role }: RoleFormProps) {
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const title = useMemo(() => (isEdit ? "Edit Role" : "Create Role"), [isEdit]);
+
+    useEffect(() => {
+        setForm({ ...emptyForm, ...role });
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [role, mode]);
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -66,6 +74,7 @@ export default function RoleFormPage({ mode, role }: RoleFormProps) {
                 });
             }
 
+            invalidateListCache("roles");
             router.visit("/maintenance/roles");
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

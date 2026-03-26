@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
+import { invalidateListCache } from "@/lib/list-cache";
 import {
     Select,
     SelectContent,
@@ -45,6 +46,13 @@ export default function PositionFormPage({ mode, position }: PositionFormProps) 
     const [submitting, setSubmitting] = useState(false);
 
     const title = useMemo(() => (isEdit ? "Edit Position" : "Create Position"), [isEdit]);
+
+    useEffect(() => {
+        setForm({ ...emptyForm, ...position });
+        setErrors({});
+        setFormError("");
+        setSubmitting(false);
+    }, [position, mode]);
 
     useEffect(() => {
         void loadDepartments();
@@ -122,6 +130,7 @@ export default function PositionFormPage({ mode, position }: PositionFormProps) 
                 });
             }
 
+            invalidateListCache("positions");
             router.visit('/hris/positions');
         } catch (submitError: any) {
             if (submitError?.response?.status === 422) {

@@ -12,12 +12,25 @@ type NavItem = {
     icon?: React.ComponentType<{ className?: string }>;
 };
 
-function isPathActive(currentPath: string, targetPath: string) {
+function matchesPath(currentPath: string, targetPath: string) {
     if (targetPath === "/") {
         return currentPath === "/";
     }
 
-    return currentPath === targetPath || currentPath.startsWith(`${targetPath}/`);
+    return (
+        currentPath === targetPath || currentPath.startsWith(`${targetPath}/`)
+    );
+}
+
+function getActiveHref(currentPath: string, items: NavItem[]) {
+    const matchedItems = items.filter((item) => matchesPath(currentPath, item.href));
+
+    if (matchedItems.length === 0) {
+        return null;
+    }
+
+    return matchedItems.sort((left, right) => right.href.length - left.href.length)[0]
+        .href;
 }
 
 export const NavMain = React.memo(function NavMain({
@@ -29,6 +42,11 @@ export const NavMain = React.memo(function NavMain({
     currentPath: string;
     label?: string;
 }) {
+    const activeHref = React.useMemo(
+        () => getActiveHref(currentPath, items),
+        [currentPath, items],
+    );
+
     return (
         <SidebarGroup>
             <SidebarGroupLabel className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-emerald-300/90">
@@ -38,7 +56,7 @@ export const NavMain = React.memo(function NavMain({
 
             <SidebarMenu className="gap-2">
                 {items.map((item) => {
-                    const isActive = isPathActive(currentPath, item.href);
+                    const isActive = activeHref === item.href;
                     const Icon = item.icon;
 
                     return (
@@ -48,16 +66,15 @@ export const NavMain = React.memo(function NavMain({
                         >
                             <SidebarMenuButton
                                 asChild
+                                isActive={isActive}
                                 tooltip={item.label}
-                                data-active={isActive}
                                 className={cn(
-                                    "h-12 items-center justify-start rounded-xl px-3 text-slate-300 transition duration-200 hover:bg-white/10 hover:text-white group-data-[collapsible=icon]:!size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-transparent",
-                                    isActive && "bg-emerald-400/10 text-white ring-1 ring-emerald-400/20",
+                                    "h-12 items-center justify-start rounded-xl border border-transparent px-3 text-slate-300 transition duration-200 hover:bg-white/10 hover:text-white group-data-[collapsible=icon]:!size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:hover:bg-transparent data-[active=true]:border-emerald-400/20 data-[active=true]:bg-emerald-400/10 data-[active=true]:text-white data-[active=true]:ring-1 data-[active=true]:ring-emerald-400/15 data-[active=true]:shadow-[inset_3px_0_0_rgba(52,211,153,0.55)] dark:data-[active=true]:bg-emerald-400/12 dark:data-[active=true]:text-emerald-50 group-data-[collapsible=icon]:data-[active=true]:border-transparent group-data-[collapsible=icon]:data-[active=true]:bg-transparent group-data-[collapsible=icon]:data-[active=true]:ring-0 group-data-[collapsible=icon]:data-[active=true]:shadow-none",
                                 )}
                             >
                                 <Link href={item.href} prefetch className="flex w-full items-center gap-3 group-data-[collapsible=icon]:justify-center">
                                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-                                        {Icon ? <Icon className={cn("h-4 w-4", isActive ? "text-white" : "text-emerald-300")} /> : null}
+                                        {Icon ? <Icon className={cn("h-4 w-4", isActive ? "text-emerald-50" : "text-emerald-300")} /> : null}
                                     </div>
                                     <span className="font-medium group-data-[collapsible=icon]:hidden">{item.label}</span>
                                 </Link>
