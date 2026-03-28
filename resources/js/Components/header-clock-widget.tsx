@@ -10,7 +10,7 @@ import { getErrorMessage, toast } from "@/lib/toast";
 import { clockIn, clockOut } from "@/services/clock";
 import { formatDateTime, formatDate } from "@/lib/utils";
 
-export function HeaderClockWidget() {
+export function ClockAttendanceWidget() {
     const { props } = usePage<any>();
     const systemSettings = useSystemSettings();
     const initialClock = props.clockWidget;
@@ -102,13 +102,13 @@ export function HeaderClockWidget() {
 
     return (
         <>
-            <div className="ml-auto flex min-w-[280px] max-w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-2 shadow-xl backdrop-blur-xl">
+            <div className="flex min-w-[280px] max-w-full items-center gap-3 rounded-2xl border border-slate-200/70 bg-white/85 px-3 py-2 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-white/5">
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <Clock3 className="h-4 w-4 text-emerald-300" />
+                        <Clock3 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />
                         <Badge variant={tone as any}>{clock.status_label}</Badge>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                         <span>Zone: {displayTimezone}</span>
                         <span>
                             Day: {formatDate(clock?.server_time, displayTimezone)}
@@ -132,7 +132,7 @@ export function HeaderClockWidget() {
                             ? "h-10 rounded-2xl bg-rose-500 text-white hover:bg-rose-400 disabled:bg-rose-500/60"
                             : clock.can_clock_in
                               ? "h-10 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-400"
-                              : "h-10 rounded-2xl bg-slate-600 text-slate-200 hover:bg-slate-600"
+                              : "h-10 rounded-2xl bg-slate-300 text-slate-700 hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-200 dark:hover:bg-slate-600"
                     }
                 >
                     {busy ? (
@@ -156,3 +156,5 @@ export function HeaderClockWidget() {
         </>
     );
 }
+
+export { ClockAttendanceWidget as HeaderClockWidget };

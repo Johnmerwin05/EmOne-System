@@ -46,9 +46,9 @@ export function ConfirmationDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 showCloseButton={!loading}
-                overlayClassName="bg-slate-950/55 backdrop-blur-md"
+                overlayClassName="bg-slate-950/35 backdrop-blur-md dark:bg-slate-950/55"
                 className={cn(
-                    "max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[28px] border border-white/10 bg-slate-950/95 p-0 text-white shadow-2xl shadow-black/40 sm:max-w-xl",
+                    "max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[28px] border border-slate-200/70 bg-white/95 p-0 text-slate-950 shadow-2xl shadow-slate-300/40 sm:max-w-xl dark:border-white/10 dark:bg-slate-950/95 dark:text-white dark:shadow-black/40",
                 )}
             >
                 <div
@@ -60,7 +60,7 @@ export function ConfirmationDialog({
                     )}
                 />
 
-                <DialogHeader className="relative gap-3 px-6 pt-6 pb-5 text-left border-b border-white/10 sm:px-7">
+                <DialogHeader className="relative gap-3 border-b border-slate-200/70 px-6 pt-6 pb-5 text-left sm:px-7 dark:border-white/10">
                     <div className="flex items-start gap-4">
                         <div
                             className={cn(
@@ -73,23 +73,23 @@ export function ConfirmationDialog({
                             <Icon className="w-6 h-6" />
                         </div>
                         <div className="min-w-0 space-y-2">
-                            <DialogTitle className="text-xl font-semibold tracking-tight text-white">
+                            <DialogTitle className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
                                 {title}
                             </DialogTitle>
-                            <DialogDescription className="max-w-xl text-sm leading-6 text-slate-300">
+                            <DialogDescription className="max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-300">
                                 {description}
                             </DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
 
-                <DialogFooter className="px-6 py-4 border-white/10 bg-slate-950/80 sm:px-7">
+                <DialogFooter className="border-slate-200/70 bg-slate-50/90 px-6 py-4 sm:px-7 dark:border-white/10 dark:bg-slate-950/80">
                     <Button
                         type="button"
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={loading}
-                        className="px-5 border h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
+                        className="h-11 rounded-2xl border border-slate-200/70 bg-white/80 px-5 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white"
                     >
                         {cancelText}
                     </Button>

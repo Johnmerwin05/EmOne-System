@@ -4,6 +4,7 @@ use App\Http\Controllers\ClockController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
 use App\Http\Controllers\LeaveTypePageController;
+use App\Http\Controllers\PortalDtrPageController;
 use App\Http\Controllers\PortalApprovalPageController;
 use App\Http\Controllers\PortalLeaveRequestPageController;
 use App\Http\Controllers\PortalDashboardController;
@@ -22,6 +23,7 @@ Route::get('/', fn () => Inertia::render('Home/Index'))
 
 Route::middleware('auth')->group(function () {
     Route::get('/portal', PortalDashboardController::class)->name('portal.dashboard');
+    Route::get('/portal/dtr', PortalDtrPageController::class)->name('portal.dtr');
     Route::get('/portal/approvals', PortalApprovalPageController::class)->name('portal.approvals');
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
     Route::post('/clock/in', [ClockController::class, 'clockIn'])->name('clock.in');
@@ -32,15 +34,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     $placeholderPages = [
-        [
-            'path' => '/portal/dtr',
-            'name' => 'portal.dtr',
-            'title' => 'Daily Time Record',
-            'description' => 'Track attendance summaries, logs, and DTR-specific workflows from the employee portal.',
-            'eyebrow' => 'Portal workspace',
-            'breadcrumb' => ['Portal', 'DTR'],
-            'moduleId' => 'portal',
-        ],
         [
             'path' => '/portal/payslips',
             'name' => 'portal.payslips',
@@ -60,12 +53,12 @@ Route::middleware('auth')->group(function () {
             'moduleId' => 'portal',
         ],
         [
-            'path' => '/hris/attendance',
-            'name' => 'hris.attendance',
-            'title' => 'Attendance',
-            'description' => 'Monitor attendance operations, review exceptions, and prepare attendance administration workflows.',
+            'path' => '/hris/time-keeping',
+            'name' => 'hris.time-keeping',
+            'title' => 'Time Keeping',
+            'description' => 'Manage employee time tracking, clock-in/out records, and related administrative tasks.',
             'eyebrow' => 'HRIS workspace',
-            'breadcrumb' => ['HRIS', 'Attendance'],
+            'breadcrumb' => ['HRIS', 'Time Keeping'],
             'moduleId' => 'hris',
         ],
         [

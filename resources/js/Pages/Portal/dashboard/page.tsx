@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { AppSidebar } from "@/Components/app-sidebar";
-import { HeaderClockWidget } from "@/Components/header-clock-widget";
+import { ThemeToggle } from "@/Components/theme-toggle";
 import { Badge } from "@/Components/ui/badge";
 import {
     Breadcrumb,
@@ -101,25 +101,25 @@ export default function Page({ activity }) {
                 <div className="relative z-10 flex w-full h-screen overflow-hidden">
                     <AppSidebar />
 
-                    <SidebarInset className="min-w-0 bg-transparent border-l border-white/10">
-                        <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-white/10 bg-slate-950/50 px-4 py-3 backdrop-blur-xl transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
+                    <SidebarInset className="min-w-0 border-l border-slate-200/70 bg-transparent dark:border-white/10">
+                        <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-slate-200/70 bg-white/75 px-4 py-3 backdrop-blur-xl transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 dark:border-white/10 dark:bg-slate-950/50">
                             <div className="flex items-center flex-1 min-w-0 gap-2">
-                                <SidebarTrigger className="p-2 -ml-1 border rounded-xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white" />
+                                <SidebarTrigger className="p-2 -ml-1 rounded-xl border border-slate-200/70 bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white" />
                                 <Separator
                                     orientation="vertical"
-                                    className="h-4 mr-2 bg-white/10"
+                                    className="mr-2 h-4 bg-slate-300 dark:bg-white/10"
                                 />
                                 <Breadcrumb>
                                     <BreadcrumbList>
                                         <BreadcrumbItem className="hidden md:block">
-                                            <BreadcrumbLink asChild className="text-slate-300 hover:text-white">
+                                            <BreadcrumbLink asChild className="text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white">
                                                 <Link href="/portal">Dashboard</Link>
                                             </BreadcrumbLink>
                                         </BreadcrumbItem>
                                     </BreadcrumbList>
                                 </Breadcrumb>
                             </div>
-                            <HeaderClockWidget />
+                            <ThemeToggle />
                         </header>
 
                         <div className="flex flex-col flex-1 gap-6 p-4 overflow-y-auto app-scrollbar md:p-6">
@@ -135,7 +135,7 @@ export default function Page({ activity }) {
                                                         <CardDescription>
                                                             {item.title}
                                                         </CardDescription>
-                                                        <div className="p-2 border rounded-2xl border-white/10 bg-white/10 text-emerald-300">
+                                                        <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-2 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
                                                             <Icon className="w-4 h-4" />
                                                         </div>
                                                     </div>
@@ -144,7 +144,7 @@ export default function Page({ activity }) {
                                                     </CardTitle>
                                                 </CardHeader>
                                                 <CardContent>
-                                                    <p className="text-sm text-slate-400">
+                                                    <p className="text-sm text-slate-600 dark:text-slate-400">
                                                         {item.description}
                                                     </p>
                                                 </CardContent>
@@ -166,46 +166,46 @@ export default function Page({ activity }) {
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="grid gap-4 md:grid-cols-2">
-                                            <div className="p-4 border rounded-2xl border-white/10 bg-slate-950/40">
+                                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
                                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                     Profile
                                                 </p>
-                                                <div className="mt-4 space-y-3 text-sm text-slate-300">
+                                                <div className="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Employee ID</span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {employee?.employee_code ??
                                                                 "�"}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Department</span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {employee?.department ??
                                                                 "�"}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Section</span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {employee?.section ??
                                                                 "�"}
                                                         </span>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Position</span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {employee?.position ??
                                                                 "�"}
                                                         </span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="p-4 border rounded-2xl border-white/10 bg-slate-950/40">
+                                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
                                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                     Activity
                                                 </p>
-                                                <div className="mt-4 space-y-3 text-sm text-slate-300">
+                                                <div className="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Status</span>
                                                         <Badge
@@ -221,7 +221,7 @@ export default function Page({ activity }) {
                                                     </div>
                                                     <div className="flex items-center justify-between gap-3">
                                                         <span>Timezone</span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {displayTimezone}
                                                         </span>
                                                     </div>
@@ -229,7 +229,7 @@ export default function Page({ activity }) {
                                                         <span>
                                                             Last clock in
                                                         </span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {formatDateTime(
                                                                 clock?.last_clock_in,
                                                                 displayTimezone,
@@ -240,7 +240,7 @@ export default function Page({ activity }) {
                                                         <span>
                                                             Last clock out
                                                         </span>
-                                                        <span className="font-medium text-white">
+                                                        <span className="font-medium text-slate-950 dark:text-white">
                                                             {formatDateTime(
                                                                 clock?.last_clock_out,
                                                                 displayTimezone,
@@ -262,12 +262,12 @@ export default function Page({ activity }) {
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="space-y-4">
-                                            <div className="flex items-center justify-between gap-3 p-4 border rounded-2xl border-white/10 bg-slate-950/40">
+                                            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
                                                 <div>
-                                                    <p className="text-sm font-medium text-white">
+                                                    <p className="text-sm font-medium text-slate-950 dark:text-white">
                                                         Current status
                                                     </p>
-                                                    <p className="mt-1 text-sm text-slate-400">
+                                                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                                                         {clock?.status_message}
                                                     </p>
                                                 </div>
@@ -282,29 +282,29 @@ export default function Page({ activity }) {
                                                 </Badge>
                                             </div>
                                             <div className="grid gap-4 sm:grid-cols-2">
-                                                <div className="p-4 border rounded-2xl border-white/10 bg-slate-950/40">
+                                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
                                                     <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                         Server time
                                                     </p>
-                                                    <p className="mt-2 text-sm font-medium text-white">
+                                                    <p className="mt-2 text-sm font-medium text-slate-950 dark:text-white">
                                                         {formatDateTime(
                                                             clock?.server_time,
                                                             displayTimezone,
                                                         )}
                                                     </p>
                                                 </div>
-                                                <div className="p-4 border rounded-2xl border-white/10 bg-slate-950/40">
+                                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
                                                     <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                         Month activity
                                                     </p>
-                                                    <p className="mt-2 text-sm font-medium text-white">
+                                                    <p className="mt-2 text-sm font-medium text-slate-950 dark:text-white">
                                                         {metrics?.recent_activity_count ??
                                                             0}{" "}
                                                         recent logs tracked
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="p-4 text-sm border rounded-2xl border-emerald-400/20 bg-emerald-500/10 text-emerald-100">
+                                            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-100">
                                                 Time records use a server-side
                                                 timestamp and the active system
                                                 timezone to prevent manual

@@ -131,7 +131,7 @@ export function EmployeeFilters({
                     value={filters.search}
                     onChange={(event) => onSearchChange(event.target.value)}
                     placeholder="Search by employee ID or employee name"
-                    className="pl-10 text-white h-11 rounded-2xl border-white/10 bg-slate-950/50 placeholder:text-slate-500"
+                    className="pl-10 text-foreground h-11 rounded-2xl border-white/10 bg-slate-950/50 placeholder:text-slate-500"
                 />
             </div>
             <Select

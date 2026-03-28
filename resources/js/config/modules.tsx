@@ -57,7 +57,8 @@ export const moduleConfigs: ModuleConfig[] = [
     {
         id: "portal",
         label: "Portal",
-        description: "Employee self-service tools, daily time records, requests, and profile access.",
+        description:
+            "Employee self-service tools, daily time records, requests, and profile access.",
         icon: LayoutDashboard,
         defaultRoute: "/portal",
         matches: ["/portal", "/profile"],
@@ -65,39 +66,65 @@ export const moduleConfigs: ModuleConfig[] = [
             { label: "Dashboard", href: "/portal", icon: LayoutDashboard },
             { label: "DTR", href: "/portal/dtr", icon: Clock3 },
             { label: "Payslips", href: "/portal/payslips", icon: Receipt },
-            { label: "Leave Requests", href: "/portal/leave-request", icon: CalendarDays },
-            { label: "Approvals", href: "/portal/approvals", icon: ClipboardCheck },
-            { label: "Overtime Requests", href: "/portal/overtime", icon: Activity },
+            {
+                label: "Leave Requests",
+                href: "/portal/leave-request",
+                icon: CalendarDays,
+            },
+            {
+                label: "Approvals",
+                href: "/portal/approvals",
+                icon: ClipboardCheck,
+            },
+            {
+                label: "Overtime Requests",
+                href: "/portal/overtime",
+                icon: Activity,
+            },
             { label: "Profile", href: "/profile", icon: User },
         ],
     },
     {
         id: "hris",
         label: "HRIS",
-        description: "Core employee, attendance, leave, and organization master data management.",
+        description:
+            "Core employee, attendance, leave, and organization master data management.",
         icon: Users,
         defaultRoute: "/hris/employees",
         matches: ["/hris"],
         navigation: [
             { label: "Employees", href: "/hris/employees", icon: Users },
-            { label: "Attendance", href: "/hris/attendance", icon: Clock3 },
+            { label: "Time keeping", href: "/hris/time-keeping", icon: Clock3 },
             { label: "Leave Types", href: "/hris/leaves", icon: CalendarDays },
-            { label: "Departments", href: "/hris/departments", icon: Building2 },
+            {
+                label: "Departments",
+                href: "/hris/departments",
+                icon: Building2,
+            },
             { label: "Sections", href: "/hris/sections", icon: Layers3 },
-            { label: "Positions", href: "/hris/positions", icon: BriefcaseBusiness },
+            {
+                label: "Positions",
+                href: "/hris/positions",
+                icon: BriefcaseBusiness,
+            },
         ],
     },
     {
         id: "payroll",
         label: "Payroll",
-        description: "Payroll cycles, adjustments, benefits, deductions, and payslip operations.",
+        description:
+            "Payroll cycles, adjustments, benefits, deductions, and payslip operations.",
         icon: DollarSign,
         defaultRoute: "/payroll/run",
         matches: ["/payroll"],
         navigation: [
             { label: "Payroll Run", href: "/payroll/run", icon: DollarSign },
             { label: "Overtime", href: "/payroll/overtime", icon: Clock3 },
-            { label: "Deductions", href: "/payroll/deductions", icon: Landmark },
+            {
+                label: "Deductions",
+                href: "/payroll/deductions",
+                icon: Landmark,
+            },
             { label: "Benefits", href: "/payroll/benefits", icon: Shield },
             { label: "Payslips", href: "/payroll/payslips", icon: Receipt },
         ],
@@ -105,72 +132,150 @@ export const moduleConfigs: ModuleConfig[] = [
     {
         id: "onboarding",
         label: "Onboarding",
-        description: "Candidate intake, pre-employment requirements, orientation, and provisioning.",
+        description:
+            "Candidate intake, pre-employment requirements, orientation, and provisioning.",
         icon: UserPlus,
         defaultRoute: "/onboarding",
         matches: ["/onboarding"],
         navigation: [
             { label: "Overview", href: "/onboarding", icon: UserPlus },
-            { label: "Candidates", href: "/onboarding/candidates", icon: Users },
-            { label: "Requirements", href: "/onboarding/requirements", icon: ClipboardCheck },
-            { label: "Orientation", href: "/onboarding/orientation", icon: GalleryVerticalEnd },
-            { label: "Provisioning", href: "/onboarding/provisioning", icon: BriefcaseBusiness },
+            {
+                label: "Candidates",
+                href: "/onboarding/candidates",
+                icon: Users,
+            },
+            {
+                label: "Requirements",
+                href: "/onboarding/requirements",
+                icon: ClipboardCheck,
+            },
+            {
+                label: "Orientation",
+                href: "/onboarding/orientation",
+                icon: GalleryVerticalEnd,
+            },
+            {
+                label: "Provisioning",
+                href: "/onboarding/provisioning",
+                icon: BriefcaseBusiness,
+            },
         ],
     },
     {
         id: "offboarding",
         label: "Offboarding",
-        description: "Resignations, clearance, asset return, final pay, and exit interview tracking.",
+        description:
+            "Resignations, clearance, asset return, final pay, and exit interview tracking.",
         icon: ClipboardList,
         defaultRoute: "/offboarding/resignations",
         matches: ["/offboarding"],
         navigation: [
-            { label: "Resignations", href: "/offboarding/resignations", icon: ClipboardList },
-            { label: "Clearance", href: "/offboarding/clearance", icon: ClipboardCheck },
-            { label: "Asset Return", href: "/offboarding/assets", icon: BriefcaseBusiness },
-            { label: "Final Pay", href: "/offboarding/final-pay", icon: HandCoins },
-            { label: "Exit Interview", href: "/offboarding/exit-interview", icon: FileClock },
+            {
+                label: "Resignations",
+                href: "/offboarding/resignations",
+                icon: ClipboardList,
+            },
+            {
+                label: "Clearance",
+                href: "/offboarding/clearance",
+                icon: ClipboardCheck,
+            },
+            {
+                label: "Asset Return",
+                href: "/offboarding/assets",
+                icon: BriefcaseBusiness,
+            },
+            {
+                label: "Final Pay",
+                href: "/offboarding/final-pay",
+                icon: HandCoins,
+            },
+            {
+                label: "Exit Interview",
+                href: "/offboarding/exit-interview",
+                icon: FileClock,
+            },
         ],
     },
     {
         id: "reports",
         label: "Reports",
-        description: "Operational reporting across attendance, payroll, leave, and recruitment.",
+        description:
+            "Operational reporting across attendance, payroll, leave, and recruitment.",
         icon: BarChart3,
         defaultRoute: "/reports/attendance",
         matches: ["/reports"],
         navigation: [
-            { label: "Attendance Reports", href: "/reports/attendance", icon: Clock3 },
-            { label: "Payroll Reports", href: "/reports/payroll", icon: DollarSign },
-            { label: "Leave Reports", href: "/reports/leaves", icon: CalendarDays },
-            { label: "Recruitment Reports", href: "/reports/recruitment", icon: FileSpreadsheet },
+            {
+                label: "Attendance Reports",
+                href: "/reports/attendance",
+                icon: Clock3,
+            },
+            {
+                label: "Payroll Reports",
+                href: "/reports/payroll",
+                icon: DollarSign,
+            },
+            {
+                label: "Leave Reports",
+                href: "/reports/leaves",
+                icon: CalendarDays,
+            },
+            {
+                label: "Recruitment Reports",
+                href: "/reports/recruitment",
+                icon: FileSpreadsheet,
+            },
         ],
     },
     {
         id: "system-settings",
         label: "System Settings",
-        description: "Administrative controls for users, roles, audits, and platform configuration.",
+        description:
+            "Administrative controls for users, roles, audits, and platform configuration.",
         icon: Settings2,
         defaultRoute: "/maintenance/settings",
         matches: ["/maintenance"],
         navigation: [
-            { label: "System Settings", href: "/maintenance/settings", icon: Settings2 },
-            { label: "User Management", href: "/maintenance/users", icon: UserCog },
-            { label: "Roles Management", href: "/maintenance/roles", icon: Shield },
-            { label: "Audit Logs", href: "/maintenance/audit-logs", icon: FileClock },
+            {
+                label: "System Settings",
+                href: "/maintenance/settings",
+                icon: Settings2,
+            },
+            {
+                label: "User Management",
+                href: "/maintenance/users",
+                icon: UserCog,
+            },
+            {
+                label: "Roles Management",
+                href: "/maintenance/roles",
+                icon: Shield,
+            },
+            {
+                label: "Audit Logs",
+                href: "/maintenance/audit-logs",
+                icon: FileClock,
+            },
         ],
     },
 ];
 
-const moduleConfigMap = new Map(moduleConfigs.map((module) => [module.id, module]));
+const moduleConfigMap = new Map(
+    moduleConfigs.map((module) => [module.id, module]),
+);
 
 export const defaultModuleId: ModuleId = "portal";
 
 export function getModuleConfig(moduleId: ModuleId): ModuleConfig {
-    return moduleConfigMap.get(moduleId) ?? moduleConfigMap.get(defaultModuleId)!;
+    return (
+        moduleConfigMap.get(moduleId) ?? moduleConfigMap.get(defaultModuleId)!
+    );
 }
 
-export function isModuleId(value: string | null | undefined): value is ModuleId {
+export function isModuleId(
+    value: string | null | undefined,
+): value is ModuleId {
     return !!value && moduleConfigMap.has(value as ModuleId);
 }
 
@@ -194,7 +299,11 @@ export function setStoredModuleId(moduleId: ModuleId) {
 
 export function findModuleIdByPath(path: string): ModuleId | null {
     for (const module of moduleConfigs) {
-        if (module.matches.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
+        if (
+            module.matches.some(
+                (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+            )
+        ) {
             return module.id;
         }
     }

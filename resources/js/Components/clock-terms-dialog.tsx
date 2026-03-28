@@ -65,7 +65,7 @@ export function ClockTermsDialog({
                 showCloseButton={!busy}
                 overlayClassName="bg-slate-950/55 backdrop-blur-md"
                 className={cn(
-                    "overflow-hidden border border-white/10 bg-slate-950/95 p-0 text-white shadow-2xl shadow-black/40",
+                    "overflow-hidden border border-slate-200/70 bg-white/95 p-0 text-slate-950 shadow-2xl shadow-slate-300/40 dark:border-white/10 dark:bg-slate-950/95 dark:text-white dark:shadow-black/40",
                     "max-w-[calc(100%-1.5rem)] rounded-[28px] sm:max-w-2xl",
                 )}
             >
@@ -73,11 +73,11 @@ export function ClockTermsDialog({
 
                 <DialogHeader className="relative gap-3 border-b border-white/10 px-6 pb-5 pt-6 text-left sm:px-7">
                     <div className="flex items-start gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-600 dark:text-emerald-300">
                             <ShieldCheck className="h-6 w-6" />
                         </div>
                         <div className="min-w-0 space-y-2">
-                            <DialogTitle className="text-xl font-semibold tracking-tight text-white">
+                            <DialogTitle className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
                                 {content.title}
                             </DialogTitle>
                             <DialogDescription className="max-w-xl text-sm leading-6 text-slate-300">
@@ -118,7 +118,7 @@ export function ClockTermsDialog({
                             className="rounded-3xl border-white/10 bg-slate-900/70 px-4 py-4"
                         >
                             <div className="space-y-1">
-                                <p className="font-medium text-white">
+                                <p className="font-medium text-slate-950 dark:text-white">
                                     I Accept
                                 </p>
                                 <p className="text-sm leading-6 text-slate-400">
@@ -136,7 +136,7 @@ export function ClockTermsDialog({
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={busy}
-                        className="h-11 rounded-2xl border border-white/10 bg-white/5 px-5 text-slate-200 hover:bg-white/10 hover:text-white"
+                        className="h-11 rounded-2xl border border-slate-200/70 bg-white/80 px-5 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white"
                     >
                         Cancel
                     </Button>

@@ -148,7 +148,8 @@ export default function EmployeeIndex() {
                 },
                 success: {
                     title: "Employee deleted",
-                    description: "The employee record was removed successfully.",
+                    description:
+                        "The employee record was removed successfully.",
                 },
                 error: {
                     title: "Delete failed",
@@ -207,7 +208,7 @@ export default function EmployeeIndex() {
                             <p className="text-sm text-slate-400">
                                 Employees in view
                             </p>
-                            <p className="mt-3 text-3xl font-semibold text-white">
+                            <p className="mt-3 text-3xl font-semibold text-foreground">
                                 {meta.total}
                             </p>
                         </div>
@@ -220,7 +221,7 @@ export default function EmployeeIndex() {
                     <p className="text-sm text-slate-400">
                         Active employees on page
                     </p>
-                    <p className="mt-3 text-3xl font-semibold text-white">
+                    <p className="mt-3 text-3xl font-semibold text-foreground">
                         {summary.activeCount}
                     </p>
                     <p className="mt-2 text-sm text-emerald-300">
@@ -231,7 +232,7 @@ export default function EmployeeIndex() {
                     <p className="text-sm text-slate-400">
                         Departments represented
                     </p>
-                    <p className="mt-3 text-3xl font-semibold text-white">
+                    <p className="mt-3 text-3xl font-semibold text-foreground">
                         {summary.departmentCount}
                     </p>
                     <p className="mt-2 text-sm text-sky-300">
@@ -244,7 +245,7 @@ export default function EmployeeIndex() {
                 <div className="p-5 border-b border-white/10">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 className="text-xl font-semibold text-white">
+                            <h2 className="text-xl font-semibold text-foreground">
                                 Employee directory
                             </h2>
                             <p className="mt-1 text-sm text-slate-400">

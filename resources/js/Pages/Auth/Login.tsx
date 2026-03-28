@@ -32,7 +32,7 @@ export default function Login({
     };
 
     const inputClassName =
-        "h-12 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-4 text-sm text-white shadow-sm outline-none transition placeholder:text-slate-500 focus:border-emerald-400/50 focus:ring-2 focus:ring-emerald-400/20";
+        "h-12 w-full rounded-xl border border-slate-200/70 bg-white/90 pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-400/50 focus:ring-2 focus:ring-emerald-400/20 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-slate-500";
 
     return (
         <>
@@ -43,19 +43,19 @@ export default function Login({
                 <div className="app-theme-grid" />
 
                 <div className="relative flex items-center min-h-screen px-4 py-8 mx-auto max-w-7xl sm:px-6 lg:px-8">
-                    <div className="grid w-full overflow-hidden rounded-3xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl lg:grid-cols-[1.1fr_0.9fr]">
-                        <section className="flex-col justify-between hidden p-10 border-b border-white/10 lg:flex lg:border-b-0 lg:border-r">
+                    <div className="grid w-full overflow-hidden rounded-3xl border border-slate-200/70 bg-white/80 shadow-2xl shadow-slate-300/20 backdrop-blur-xl dark:border-white/10 dark:bg-white/5 dark:shadow-black/20 lg:grid-cols-[1.1fr_0.9fr]">
+                        <section className="hidden flex-col justify-between border-b border-slate-200/70 p-10 dark:border-white/10 lg:flex lg:border-r lg:border-b-0">
                             <div>
-                                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-1.5 text-sm font-medium text-emerald-200">
+                                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-4 py-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-200">
                                     <Sparkles className="w-4 h-4" />
                                     Modern workspace access
                                 </div>
 
                                 <div className="max-w-xl mt-8">
-                                    <h1 className="text-4xl font-semibold tracking-tight text-white xl:text-5xl">
+                                    <h1 className="text-4xl font-semibold tracking-tight text-foreground xl:text-5xl">
                                         Welcome back to EmOne System
                                     </h1>
-                                    <p className="mt-4 text-base leading-7 text-slate-300 xl:text-lg">
+                                    <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300 xl:text-lg">
                                         Sign in to manage operations, monitor
                                         activity, and keep your workflow moving
                                         with a cleaner, faster experience.
@@ -64,32 +64,32 @@ export default function Login({
                             </div>
 
                             <div className="grid gap-4 xl:grid-cols-3">
-                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
-                                    <ShieldCheck className="w-5 h-5 text-emerald-300" />
-                                    <p className="mt-3 text-sm font-medium text-white">
+                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
+                                    <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-300" />
+                                    <p className="mt-3 text-sm font-medium text-foreground">
                                         Secure access
                                     </p>
-                                    <p className="mt-1 text-sm text-slate-400">
+                                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                                         Protected sign-in for your team and
                                         business data.
                                     </p>
                                 </div>
-                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
-                                    <UserCircle2 className="w-5 h-5 text-sky-300" />
-                                    <p className="mt-3 text-sm font-medium text-white">
+                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
+                                    <UserCircle2 className="w-5 h-5 text-sky-600 dark:text-sky-300" />
+                                    <p className="mt-3 text-sm font-medium text-foreground">
                                         Unified login
                                     </p>
-                                    <p className="mt-1 text-sm text-slate-400">
+                                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                                         Use your email or username for faster
                                         access.
                                     </p>
                                 </div>
-                                <div className="p-5 border rounded-2xl border-white/10 bg-white/5">
-                                    <Eye className="w-5 h-5 text-violet-300" />
-                                    <p className="mt-3 text-sm font-medium text-white">
+                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-5 dark:border-white/10 dark:bg-white/5">
+                                    <Eye className="w-5 h-5 text-violet-600 dark:text-violet-300" />
+                                    <p className="mt-3 text-sm font-medium text-foreground">
                                         Clear interface
                                     </p>
-                                    <p className="mt-1 text-sm text-slate-400">
+                                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                                         Focused layout designed for speed and
                                         clarity.
                                     </p>
@@ -100,28 +100,28 @@ export default function Login({
                         <section className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
                             <div className="w-full max-w-md">
                                 <div className="mb-8 lg:hidden">
-                                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-emerald-200">
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-200">
                                         <Sparkles className="h-3.5 w-3.5" />
                                         EmOne System
                                     </div>
                                 </div>
 
-                                <div className="p-6 border shadow-2xl rounded-3xl border-white/10 bg-slate-900/70 shadow-black/20 backdrop-blur sm:p-8">
+                                <div className="rounded-3xl border border-slate-200/70 bg-white/95 p-6 shadow-2xl shadow-slate-300/20 backdrop-blur dark:border-white/10 dark:bg-slate-900/70 dark:shadow-black/20 sm:p-8">
                                     <div>
-                                        <p className="text-sm font-medium uppercase tracking-[0.25em] text-emerald-300">
+                                        <p className="text-sm font-medium uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-300">
                                             Welcome back
                                         </p>
-                                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">
+                                        <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">
                                             Sign in to your account
                                         </h2>
-                                        <p className="mt-2 text-sm leading-6 text-slate-400">
+                                        <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
                                             Access your dashboard with your
                                             email or username and password.
                                         </p>
                                     </div>
 
                                     {status && (
-                                        <div className="px-4 py-3 mt-6 text-sm border rounded-2xl border-emerald-400/20 bg-emerald-400/10 text-emerald-200">
+                                        <div className="mt-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-200">
                                             {status}
                                         </div>
                                     )}
@@ -133,12 +133,12 @@ export default function Login({
                                         <div className="space-y-2">
                                             <label
                                                 htmlFor="login"
-                                                className="text-sm font-medium text-slate-200"
+                                                className="text-sm font-medium text-slate-700 dark:text-slate-200"
                                             >
                                                 Email or Username
                                             </label>
                                             <div className="relative">
-                                                <UserCircle2 className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-slate-500" />
+                                                <UserCircle2 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500" />
                                                 <input
                                                     id="login"
                                                     type="text"
@@ -166,7 +166,7 @@ export default function Login({
                                             <div className="flex items-center justify-between gap-4">
                                                 <label
                                                     htmlFor="password"
-                                                    className="text-sm font-medium text-slate-200"
+                                                    className="text-sm font-medium text-slate-700 dark:text-slate-200"
                                                 >
                                                     Password
                                                 </label>
@@ -175,14 +175,14 @@ export default function Login({
                                                         href={route(
                                                             "password.request",
                                                         )}
-                                                        className="text-sm font-medium transition text-emerald-300 hover:text-emerald-200"
+                                                        className="text-sm font-medium text-emerald-600 transition hover:text-emerald-700 dark:text-emerald-300 dark:hover:text-emerald-200"
                                                     >
                                                         Forgot password?
                                                     </Link>
                                                 )}
                                             </div>
                                             <div className="relative">
-                                                <LockKeyhole className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-slate-500" />
+                                                <LockKeyhole className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 pointer-events-none text-slate-400 dark:text-slate-500" />
                                                 <input
                                                     id="password"
                                                     type="password"
@@ -205,7 +205,7 @@ export default function Login({
                                             />
                                         </div>
 
-                                        <label className="flex items-center gap-3 px-4 py-3 text-sm transition border rounded-xl border-white/10 bg-white/5 text-slate-300 hover:bg-white/10">
+                                        <label className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white/80 px-4 py-3 text-sm text-slate-700 transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10">
                                             <input
                                                 type="checkbox"
                                                 name="remember"
@@ -216,7 +216,7 @@ export default function Login({
                                                         e.target.checked,
                                                     )
                                                 }
-                                                className="w-4 h-4 bg-transparent rounded border-white/20 text-emerald-500 focus:ring-emerald-400"
+                                                className="h-4 w-4 rounded border-slate-300 bg-transparent text-emerald-500 focus:ring-emerald-400 dark:border-white/20"
                                             />
                                             Keep me signed in on this device
                                         </label>
