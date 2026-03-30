@@ -7,7 +7,7 @@ import {
     Trash2,
     TriangleAlert,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
@@ -29,6 +29,7 @@ import {
     TableRow,
 } from "@/Components/ui/table";
 import { buildPagination } from "@/lib/pagination";
+import { useUserRealtime } from "@/lib/realtime";
 import { toast } from "@/lib/toast";
 import {
     deleteLeaveRequest,
@@ -65,21 +66,38 @@ const initialMeta: PaginationMeta = {
     to: null,
 };
 
-export default function PortalLeaveRequestIndex() {
-    const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
-    const [filters, setFilters] =
-        useState<LeaveRequestFilterValues>(initialFilters);
-    const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
-    const [options, setOptions] = useState({ statuses: [], leave_types: [] });
-    const [employee, setEmployee] = useState(null);
-    const [approvalQueue, setApprovalQueue] = useState<LeaveRequest[]>([]);
-    const [loading, setLoading] = useState(true);
+export default function PortalLeaveRequestIndex({ initialData = null }) {
+    const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>(
+        initialData?.data ?? [],
+    );
+    const [filters, setFilters] = useState<LeaveRequestFilterValues>(
+        initialData?.filters ?? initialFilters,
+    );
+    const [meta, setMeta] = useState<PaginationMeta>(
+        initialData?.meta ?? initialMeta,
+    );
+    const [options, setOptions] = useState(
+        initialData?.options ?? { statuses: [], leave_types: [] },
+    );
+    const [employee, setEmployee] = useState(initialData?.employee ?? null);
+    const [approvalQueue, setApprovalQueue] = useState<LeaveRequest[]>(
+        initialData?.approval_queue ?? [],
+    );
+    const [loading, setLoading] = useState(!initialData);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [deletingItem, setDeletingItem] = useState<LeaveRequest | null>(null);
     const [deletingId, setDeletingId] = useState<number | null>(null);
+    const [hasHydratedInitialData, setHasHydratedInitialData] = useState(
+        Boolean(initialData),
+    );
 
     useEffect(() => {
+        if (hasHydratedInitialData) {
+            setHasHydratedInitialData(false);
+            return;
+        }
+
         const timeout = window.setTimeout(() => {
             void loadLeaveRequests(meta.current_page);
         }, 250);
@@ -90,15 +108,59 @@ export default function PortalLeaveRequestIndex() {
         filters.status,
         filters.leave_type_id,
         meta.current_page,
+        hasHydratedInitialData,
     ]);
 
     useEffect(() => {
+        if (window.Echo) {
+            return;
+        }
+
         const interval = window.setInterval(() => {
             void loadLeaveRequests(meta.current_page, { silent: true });
-        }, 15000);
+        }, 45000);
 
         return () => window.clearInterval(interval);
-    }, [meta.current_page, filters.search, filters.status, filters.leave_type_id]);
+    }, [
+        meta.current_page,
+        filters.search,
+        filters.status,
+        filters.leave_type_id,
+    ]);
+
+    useUserRealtime(
+        useCallback(
+            (event) => {
+                if (
+                    event.type === "leave.requests.changed" ||
+                    event.type === "approvals.changed"
+                ) {
+                    void loadLeaveRequests(meta.current_page, { silent: true });
+                }
+
+                if (
+                    event.type === "dashboard.activity.updated" &&
+                    event.payload.activity?.employee
+                ) {
+                    setEmployee((current) => ({
+                        ...current,
+                        vacation_leave_balance:
+                            event.payload.activity.employee
+                                .vacation_leave_balance,
+                        sick_leave_balance:
+                            event.payload.activity.employee.sick_leave_balance,
+                    }));
+                }
+            },
+            [
+                meta.current_page,
+                filters.search,
+                filters.status,
+                filters.leave_type_id,
+            ],
+        ),
+        true,
+    );
 
     const loadLeaveRequests = async (
         targetPage = 1,
@@ -487,26 +549,6 @@ export default function PortalLeaveRequestIndex() {
                     </Pagination>
                 </div>
             </SectionCard>
-
-            {approvalQueue.length > 0 ? (
-                <SectionCard>
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                        <div>
-                            <h2 className="text-xl font-semibold text-white">Approvals waiting for me</h2>
-                            <p className="mt-1 text-sm text-slate-400">
-                                {approvalQueue.length} request{approvalQueue.length !== 1 ? "s" : ""} currently need your action.
-                            </p>
-                        </div>
-                        <Button
-                            asChild
-                            variant="outline"
-                            className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
-                        >
-                            <Link href="/portal/approvals">Open approvals</Link>
-                        </Button>
-                    </div>
-                </SectionCard>
-            ) : null}
 
             <ConfirmationDialog
                 open={!!deletingItem}

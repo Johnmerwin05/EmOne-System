@@ -2,7 +2,7 @@
 import axios from "axios";
 import { Head } from "@inertiajs/react";
 import { CheckCheck, LoaderCircle, RefreshCcw, TimerReset, TriangleAlert, XCircle } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
@@ -24,6 +24,7 @@ import {
     TableRow,
 } from "@/Components/ui/table";
 import { buildPagination } from "@/lib/pagination";
+import { useUserRealtime } from "@/lib/realtime";
 import { toast } from "@/lib/toast";
 import { decideLeaveRequest } from "@/services/leave-requests";
 import { fetchPortalApprovals } from "@/services/portal-approvals";
@@ -88,32 +89,61 @@ const initialResponseState: Pick<
     },
 };
 
-export default function PortalApprovalsIndex() {
-    const [items, setItems] = useState<LeaveRequest[]>([]);
-    const [filters, setFilters] = useState<PortalApprovalFilterValues>(initialFilters);
-    const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
-    const [responseState, setResponseState] = useState(initialResponseState);
-    const [loading, setLoading] = useState(true);
+export default function PortalApprovalsIndex({ initialData = null }) {
+    const [items, setItems] = useState<LeaveRequest[]>(initialData?.data ?? []);
+    const [filters, setFilters] = useState<PortalApprovalFilterValues>(initialData?.filters ?? initialFilters);
+    const [meta, setMeta] = useState<PaginationMeta>(initialData?.meta ?? initialMeta);
+    const [responseState, setResponseState] = useState(
+        initialData
+            ? {
+                  summary: initialData.summary,
+                  permissions: initialData.permissions,
+                  options: initialData.options,
+                  sources: initialData.sources,
+                  polling: initialData.polling,
+              }
+            : initialResponseState,
+    );
+    const [loading, setLoading] = useState(!initialData);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [decisionItem, setDecisionItem] = useState<LeaveRequest | null>(null);
     const [decisionType, setDecisionType] = useState<"approve" | "reject">("approve");
     const [processingId, setProcessingId] = useState<number | null>(null);
+    const [hasHydratedInitialData, setHasHydratedInitialData] = useState(Boolean(initialData));
     useEffect(() => {
+        if (hasHydratedInitialData) {
+            setHasHydratedInitialData(false);
+            return;
+        }
+
         const timeout = window.setTimeout(() => {
             void loadApprovals(meta.current_page);
         }, 250);
 
         return () => window.clearTimeout(timeout);
-    }, [filters.search, filters.status, filters.request_type, meta.current_page]);
+    }, [filters.search, filters.status, filters.request_type, meta.current_page, hasHydratedInitialData]);
 
     useEffect(() => {
+        if (window.Echo) {
+            return;
+        }
+
         const interval = window.setInterval(() => {
             void loadApprovals(meta.current_page, { silent: true });
         }, responseState.polling.interval_ms);
 
         return () => window.clearInterval(interval);
     }, [meta.current_page, responseState.polling.interval_ms]);
+
+    useUserRealtime(
+        useCallback((event) => {
+            if (event.type === "approvals.changed" || event.type === "leave.requests.changed") {
+                void loadApprovals(meta.current_page, { silent: true });
+            }
+        }, [meta.current_page, filters.search, filters.status, filters.request_type]),
+        true,
+    );
 
     const loadApprovals = async (
         targetPage = 1,
@@ -395,7 +425,7 @@ export default function PortalApprovalsIndex() {
                                                             setDecisionItem(item);
                                                         }}
                                                         disabled={processingId === item.id || item.approval_checks?.has_sufficient_balance === false}
-                                                        className="rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                                                        className="rounded-xl bg-emerald-500 text-white hover:bg-emerald-400"
                                                     >
                                                         <CheckCheck className="h-4 w-4" />
                                                         Approve

@@ -1,19 +1,18 @@
-import { router, usePage } from "@inertiajs/react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock3, LoaderCircle, LogIn, LogOut } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback } from "react";
 
 import { ClockTermsDialog } from "@/Components/clock-terms-dialog";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
 import { useSystemSettings } from "@/hooks/use-system-settings";
+import { useUserRealtime } from "@/lib/realtime";
 import { getErrorMessage, toast } from "@/lib/toast";
-import { clockIn, clockOut } from "@/services/clock";
+import { clockIn, clockOut, type ClockWidgetState } from "@/services/clock";
 import { formatDateTime, formatDate } from "@/lib/utils";
 
-export function ClockAttendanceWidget() {
-    const { props } = usePage<any>();
+export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWidgetState | null }) {
     const systemSettings = useSystemSettings();
-    const initialClock = props.clockWidget;
     const [busy, setBusy] = useState(false);
     const [clock, setClock] = useState(initialClock);
     const [termsOpen, setTermsOpen] = useState(false);
@@ -21,6 +20,15 @@ export function ClockAttendanceWidget() {
     useEffect(() => {
         setClock(initialClock);
     }, [initialClock]);
+
+    useUserRealtime(
+        useCallback((event) => {
+            if (event.type === "dashboard.activity.updated") {
+                setClock(event.payload.activity?.clock);
+            }
+        }, []),
+        true,
+    );
 
     const displayTimezone = systemSettings?.timezone ?? clock?.timezone;
 
@@ -63,7 +71,7 @@ export function ClockAttendanceWidget() {
 
         try {
             setBusy(true);
-            const response = await toast.promise(
+            const response = await toast.promise<{ message: string; data: ClockWidgetState }>(
                 clock?.can_clock_out ? clockOut() : clockIn(),
                 {
                     loading: {
@@ -87,9 +95,6 @@ export function ClockAttendanceWidget() {
             );
             setClock(response.data);
             setTermsOpen(false);
-            router.reload({
-                only: ["activity", "clockWidget", "systemSettings"],
-            });
         } catch {
         } finally {
             setBusy(false);

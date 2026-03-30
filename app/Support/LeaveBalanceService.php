@@ -8,6 +8,7 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class LeaveBalanceService
 {
@@ -25,7 +26,28 @@ class LeaveBalanceService
 
     public function summaryForEmployee(Employee $employee, ?CarbonImmutable $asOf = null): array
     {
-        return $this->syncEmployeeBalances($employee, $asOf);
+        $asOf = ($asOf ?? CarbonImmutable::now())->startOfDay();
+
+        return Cache::remember(
+            $this->summaryCacheKey($employee, $asOf),
+            now()->addMinutes(10),
+            fn () => $this->syncEmployeeBalances($employee, $asOf),
+        );
+    }
+
+    public function forgetEmployeeSummary(Employee $employee, ?CarbonImmutable $asOf = null): void
+    {
+        if ($asOf) {
+            Cache::forget($this->summaryCacheKey($employee, $asOf->startOfDay()));
+
+            return;
+        }
+
+        $today = CarbonImmutable::now()->startOfDay();
+
+        Cache::forget($this->summaryCacheKey($employee, $today));
+        Cache::forget($this->summaryCacheKey($employee, $today->subDay()));
+        Cache::forget($this->summaryCacheKey($employee, $today->addDay()));
     }
 
     public function syncEmployeeBalances(Employee $employee, ?CarbonImmutable $asOf = null): array
@@ -51,7 +73,7 @@ class LeaveBalanceService
             ? $leaveType
             : LeaveType::query()->where('leave_type_name', $leaveType)->firstOrFail();
 
-        $summary = $this->syncEmployeeBalances($employee, $asOf);
+        $summary = $this->summaryForEmployee($employee, $asOf);
         $match = Collection::make($summary['items'])->first(fn (array $item) => (int) $item['leave_type_id'] === (int) $leaveTypeModel->id);
 
         return $match['available'] ?? 0.0;
@@ -67,15 +89,21 @@ class LeaveBalanceService
             $leaveType,
             ($asOf ?? CarbonImmutable::now())->startOfDay(),
         );
+        $this->forgetEmployeeSummary($leaveRequest->employee, $asOf);
 
         return EmployeeLeaveBalance::query()->findOrFail((int) $snapshot['record_id']);
     }
 
     public function balanceRecord(Employee $employee, LeaveType $leaveType, ?CarbonImmutable $asOf = null): EmployeeLeaveBalance
     {
-        $this->syncEmployeeBalances($employee, $asOf);
+        $this->summaryForEmployee($employee, $asOf);
 
         return EmployeeLeaveBalance::query()->where('employee_id', $employee->id)->where('leave_type_id', $leaveType->id)->firstOrFail();
+    }
+
+    protected function summaryCacheKey(Employee $employee, CarbonImmutable $asOf): string
+    {
+        return sprintf('leave_balance_summary:%d:%s', $employee->id, $asOf->toDateString());
     }
 
     protected function persistBalanceSnapshot(Employee $employee, LeaveType $leaveType, CarbonImmutable $asOf): array

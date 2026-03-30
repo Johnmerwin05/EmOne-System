@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Head } from "@inertiajs/react";
 import { Activity, CalendarDays, Clock3, ShieldCheck } from "lucide-react";
+import { useCallback, useState } from "react";
 
 import { ClockAttendanceWidget } from "@/Components/header-clock-widget";
 import { Badge } from "@/Components/ui/badge";
@@ -19,6 +20,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import { useUserRealtime } from "@/lib/realtime";
 import { formatDateTime, formatMinutes } from "@/lib/utils";
 import { PortalLeaveWorkspaceShell } from "@/Pages/Portal/LeaveRequest/shared";
 
@@ -38,11 +40,21 @@ function statusTone(status?: string) {
 }
 
 export default function PortalDtrIndex({ activity }) {
-    const employee = activity?.employee;
-    const clock = activity?.clock;
-    const metrics = activity?.metrics;
-    const attendanceLogs = activity?.attendance_logs ?? [];
+    const [liveActivity, setLiveActivity] = useState(activity);
+    const employee = liveActivity?.employee;
+    const clock = liveActivity?.clock;
+    const metrics = liveActivity?.metrics;
+    const attendanceLogs = liveActivity?.attendance_logs ?? [];
     const displayTimezone = clock?.timezone ?? "UTC";
+
+    useUserRealtime(
+        useCallback((event) => {
+            if (event.type === "dashboard.activity.updated") {
+                setLiveActivity(event.payload.activity);
+            }
+        }, []),
+        true,
+    );
 
     const summaryCards = [
         {
@@ -89,7 +101,7 @@ export default function PortalDtrIndex({ activity }) {
                     <CardTitle>Clock-in / Clock-out</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <ClockAttendanceWidget />
+                    <ClockAttendanceWidget initialClock={clock} />
                     <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-100">
                         Time records use a server-side timestamp and the active system timezone to prevent manual manipulation.
                     </div>

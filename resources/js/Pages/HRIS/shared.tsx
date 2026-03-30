@@ -4,7 +4,7 @@ import { Head } from "@inertiajs/react";
 import { ChevronRight } from "lucide-react";
 
 import { AppSidebar } from "@/Components/app-sidebar";
-import { ThemeToggle } from "@/Components/theme-toggle";
+import { NavUser, NotificationBell } from "@/Components/nav-user";
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -67,7 +67,10 @@ export function ManagementWorkspaceShell({
                                         </BreadcrumbList>
                                     </Breadcrumb>
                                 </div>
-                                <ThemeToggle />
+                                <div className="flex items-center gap-2">
+                                    <NotificationBell />
+                                    <NavUser />
+                                </div>
                             </header>
 
                             <main className={cn("app-scrollbar flex-1 overflow-y-auto p-4 md:p-6", contentClassName)}>

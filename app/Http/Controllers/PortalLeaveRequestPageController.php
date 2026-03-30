@@ -13,9 +13,11 @@ class PortalLeaveRequestPageController extends Controller
 {
     public function __construct(protected LeaveRequestService $leaveRequestService) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('Portal/LeaveRequest/Index');
+        return Inertia::render('Portal/LeaveRequest/Index', [
+            'initialData' => $this->leaveRequestService->initialEmployeeListPayload($request->user()),
+        ]);
     }
 
     public function create(): Response

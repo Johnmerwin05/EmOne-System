@@ -34,7 +34,7 @@ export function Calendar({
                     "h-9 w-9 rounded-xl p-0 font-normal text-slate-200 transition-colors hover:bg-white/10 hover:text-white aria-selected:opacity-100",
                 ),
                 selected:
-                    "bg-emerald-500 text-slate-950 hover:bg-emerald-400 hover:text-slate-950 focus:bg-emerald-400 focus:text-slate-950",
+                    "bg-emerald-500 text-white hover:bg-emerald-400 hover:text-white focus:bg-emerald-400 focus:text-white",
                 today: "bg-white/10 text-white",
                 outside:
                     "text-slate-600 opacity-50 aria-selected:bg-white/10 aria-selected:text-slate-500",

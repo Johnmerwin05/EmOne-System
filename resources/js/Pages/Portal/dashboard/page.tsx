@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { AppSidebar } from "@/Components/app-sidebar";
-import { ThemeToggle } from "@/Components/theme-toggle";
+import { NavUser, NotificationBell } from "@/Components/nav-user";
 import { Badge } from "@/Components/ui/badge";
 import {
     Breadcrumb,
@@ -30,9 +30,11 @@ import {
     TableRow,
 } from "@/Components/ui/table";
 import { useSystemSettings } from "@/hooks/use-system-settings";
+import { useUserRealtime } from "@/lib/realtime";
 import { Head, Link } from "@inertiajs/react";
 import { Activity, CalendarDays, Clock3, ShieldCheck } from "lucide-react";
 import { formatDateTime, formatMinutes } from "@/lib/utils";
+import { useCallback, useState } from "react";
 
 function statusTone(status?: string) {
     switch (status) {
@@ -51,12 +53,22 @@ function statusTone(status?: string) {
 
 export default function Page({ activity }) {
     const systemSettings = useSystemSettings();
-    const employee = activity?.employee;
-    const clock = activity?.clock;
-    const metrics = activity?.metrics;
-    const attendanceLogs = activity?.attendance_logs ?? [];
+    const [liveActivity, setLiveActivity] = useState(activity);
+    const employee = liveActivity?.employee;
+    const clock = liveActivity?.clock;
+    const metrics = liveActivity?.metrics;
+    const attendanceLogs = liveActivity?.attendance_logs ?? [];
     const displayTimezone =
         systemSettings?.timezone ?? clock?.timezone ?? "UTC";
+
+    useUserRealtime(
+        useCallback((event) => {
+            if (event.type === "dashboard.activity.updated") {
+                setLiveActivity(event.payload.activity);
+            }
+        }, []),
+        true,
+    );
 
     const summaryCards = [
         {
@@ -119,7 +131,10 @@ export default function Page({ activity }) {
                                     </BreadcrumbList>
                                 </Breadcrumb>
                             </div>
-                            <ThemeToggle />
+                            <div className="flex items-center gap-2">
+                                <NotificationBell />
+                                <NavUser />
+                            </div>
                         </header>
 
                         <div className="flex flex-col flex-1 gap-6 p-4 overflow-y-auto app-scrollbar md:p-6">
@@ -161,7 +176,7 @@ export default function Page({ activity }) {
                                             </CardDescription>
                                             <CardTitle>
                                                 {employee?.full_name ??
-                                                    activity?.user?.name ??
+                                                    liveActivity?.user?.name ??
                                                     "Current User"}
                                             </CardTitle>
                                         </CardHeader>

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Employee;
+use App\Models\Department;
+use App\Models\Position;
+use App\Models\Section;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -52,6 +55,37 @@ class EmployeeApiTest extends TestCase
     public function test_authenticated_users_can_create_and_update_an_employee(): void
     {
         $user = User::factory()->create();
+        $engineering = Department::query()->create([
+            'department_code' => 'DEPT-0001',
+            'department_name' => 'Engineering',
+        ]);
+        $platform = Section::query()->create([
+            'department_id' => $engineering->id,
+            'section_code' => 'SEC-0001',
+            'section_name' => 'Platform',
+        ]);
+        Position::query()->create([
+            'department_id' => $engineering->id,
+            'section_id' => $platform->id,
+            'position_code' => 'POS-0001',
+            'position_name' => 'Developer',
+        ]);
+
+        $product = Department::query()->create([
+            'department_code' => 'DEPT-0002',
+            'department_name' => 'Product',
+        ]);
+        $applications = Section::query()->create([
+            'department_id' => $product->id,
+            'section_code' => 'SEC-0002',
+            'section_name' => 'Applications',
+        ]);
+        Position::query()->create([
+            'department_id' => $product->id,
+            'section_id' => $applications->id,
+            'position_code' => 'POS-0002',
+            'position_name' => 'Senior Developer',
+        ]);
 
         $createResponse = $this
             ->actingAs($user)
@@ -65,7 +99,7 @@ class EmployeeApiTest extends TestCase
                 'department' => 'Engineering',
                 'section' => 'Platform',
                 'position' => 'Developer',
-                'employment_status' => 'active',
+                'employment_status' => 'regular',
                 'hire_date' => '2025-02-01',
                 'salary' => 72000,
                 'address' => '123 Main St',

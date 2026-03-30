@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceLog;
+use App\Support\RealtimePublisher;
 use App\Support\UserActivity;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ClockController extends Controller
 {
+    public function __construct(protected RealtimePublisher $realtimePublisher) {}
+
     public function status(Request $request): JsonResponse
     {
         return response()->json([
@@ -64,7 +67,10 @@ class ClockController extends Controller
             ]);
         });
 
-        $payload = UserActivity::dashboardPayload($user->fresh('employee'));
+        $user = $user->fresh(['employee', 'roles']);
+        UserActivity::forgetCachedDashboard($user);
+        $payload = UserActivity::dashboardPayload($user);
+        $this->realtimePublisher->broadcastDashboard($user);
 
         return response()->json([
             'message' => 'Clocked in successfully.',
@@ -101,7 +107,10 @@ class ClockController extends Controller
             ]);
         });
 
-        $payload = UserActivity::dashboardPayload($user->fresh('employee'));
+        $user = $user->fresh(['employee', 'roles']);
+        UserActivity::forgetCachedDashboard($user);
+        $payload = UserActivity::dashboardPayload($user);
+        $this->realtimePublisher->broadcastDashboard($user);
 
         return response()->json([
             'message' => 'Clocked out successfully.',

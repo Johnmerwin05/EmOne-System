@@ -19,7 +19,6 @@ import {
     Receipt,
     Settings2,
     Shield,
-    User,
     UserCog,
     UserPlus,
     Users,
@@ -81,7 +80,6 @@ export const moduleConfigs: ModuleConfig[] = [
                 href: "/portal/overtime",
                 icon: Activity,
             },
-            { label: "Profile", href: "/profile", icon: User },
         ],
     },
     {

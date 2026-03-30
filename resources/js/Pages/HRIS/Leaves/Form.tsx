@@ -339,7 +339,7 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
                             <Button
                                 type="submit"
                                 disabled={submitting}
-                                className="h-11 rounded-2xl bg-emerald-500 px-6 text-slate-950 hover:bg-emerald-400"
+                                className="h-11 rounded-2xl bg-emerald-500 px-6 text-white hover:bg-emerald-400"
                             >
                                 {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                                 Save Changes

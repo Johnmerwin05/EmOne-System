@@ -3,14 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class EmployeePageController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('HRIS/Employees/Index');
+        $payload = app(\App\Http\Controllers\Api\EmployeeController::class)
+            ->index($request)
+            ->getData(true);
+
+        return Inertia::render('HRIS/Employees/Index', [
+            'initialData' => $payload,
+        ]);
     }
 
     public function create(): Response

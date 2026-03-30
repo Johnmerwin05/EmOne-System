@@ -1,32 +1,15 @@
 // @ts-nocheck
 import * as React from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { ChevronRight } from "lucide-react";
 
 import { NavMain } from "@/Components/nav-main";
-import { NavUser } from "@/Components/nav-user";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from "@/Components/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarRail } from "@/Components/ui/sidebar";
 import { useActiveModule } from "@/hooks/use-active-module";
 import { cn } from "@/lib/utils";
 
 export const AppSidebar = React.memo(function AppSidebar({ ...props }) {
-    const { props: pageProps } = usePage();
     const { moduleConfig, currentPath } = useActiveModule();
-    const user = React.useMemo(
-        () =>
-            pageProps.auth?.user
-                ? {
-                      name: pageProps.auth.user.name,
-                      email: pageProps.auth.user.email,
-                      avatar: null,
-                  }
-                : {
-                      name: "EmOne User",
-                      email: "user@emone.system",
-                      avatar: null,
-                  },
-        [pageProps.auth?.user?.email, pageProps.auth?.user?.name],
-    );
     const ModuleIcon = moduleConfig.icon;
 
     return (
@@ -88,12 +71,6 @@ export const AppSidebar = React.memo(function AppSidebar({ ...props }) {
                         </Link>
                     </div>
                 </SidebarContent>
-
-                <SidebarFooter className="py-5">
-                    <div className="rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.22)] backdrop-blur-xl">
-                        <NavUser user={user} />
-                    </div>
-                </SidebarFooter>
             </div>
 
             <SidebarRail />

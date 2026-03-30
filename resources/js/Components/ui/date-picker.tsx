@@ -79,31 +79,31 @@ export function DatePicker({
                     type="button"
                     variant="outline"
                     className={cn(
-                        "h-11 w-full justify-between rounded-2xl border-white/10 bg-slate-950/50 px-3 text-left font-normal text-slate-100 hover:bg-white/10 hover:text-white",
-                        !value && "text-slate-500",
+                        "h-11 w-full justify-between rounded-2xl border border-slate-200/70 bg-white/90 px-3 text-left font-normal text-slate-800 shadow-sm hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-slate-950/50 dark:text-slate-100 dark:hover:bg-white/10 dark:hover:text-white",
+                        !value && "text-slate-400 dark:text-slate-500",
                         className,
                     )}
                 >
                     <span className="truncate">
                         {value ? format(selectedDate, "PPP") : placeholder}
                     </span>
-                    <CalendarIcon className="w-4 h-4 shrink-0 text-slate-400" />
+                    <CalendarIcon className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" />
                 </Button>
             </PopoverTrigger>
 
             <PopoverContent
                 align="start"
                 sideOffset={10}
-                className="w-auto min-w-[19rem] overflow-hidden rounded-[1.25rem] border border-white/10 bg-slate-950/95 p-0 shadow-2xl"
+                className="w-auto min-w-[19rem] overflow-hidden rounded-[1.25rem] border border-slate-200/70 bg-white/95 p-0 text-slate-800 shadow-2xl shadow-slate-300/30 dark:border-white/10 dark:bg-slate-950/95 dark:text-slate-100 dark:shadow-black/40"
             >
-                <div className="p-3 border-b border-white/10">
+                <div className="p-3 border-b border-slate-200/70 dark:border-white/10">
                     <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
                         <button
                             type="button"
                             onClick={goToPreviousMonth}
                             className={cn(
                                 buttonVariants({ variant: "outline" }),
-                                "h-9 w-9 rounded-xl border-white/10 bg-white/5 p-0 text-slate-200 hover:bg-white/10 hover:text-white",
+                                "h-9 w-9 rounded-xl border-slate-200/70 bg-white/90 p-0 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
                             )}
                         >
                             <ChevronLeft className="w-4 h-4" />
@@ -118,7 +118,7 @@ export function DatePicker({
                                     )
                                 }
                             >
-                                <SelectTrigger className="h-10 rounded-xl border-white/10 bg-white/5 text-slate-100">
+                                <SelectTrigger className="h-10 rounded-xl border-slate-200/70 bg-white/90 text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-100">
                                     <SelectValue placeholder="Month" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -141,7 +141,7 @@ export function DatePicker({
                                     )
                                 }
                             >
-                                <SelectTrigger className="h-10 rounded-xl border-white/10 bg-white/5 text-slate-100">
+                                <SelectTrigger className="h-10 rounded-xl border-slate-200/70 bg-white/90 text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-slate-100">
                                     <SelectValue placeholder="Year" />
                                 </SelectTrigger>
                                 <SelectContent className="max-h-72">
@@ -162,7 +162,7 @@ export function DatePicker({
                             onClick={goToNextMonth}
                             className={cn(
                                 buttonVariants({ variant: "outline" }),
-                                "h-9 w-9 rounded-xl border-white/10 bg-white/5 p-0 text-slate-200 hover:bg-white/10 hover:text-white",
+                                "h-9 w-9 rounded-xl border-slate-200/70 bg-white/90 p-0 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
                             )}
                         >
                             <ChevronRight className="w-4 h-4" />
@@ -171,7 +171,7 @@ export function DatePicker({
                 </div>
 
                 <Calendar
-                    className="rounded-[1.25rem] bg-slate-950/95"
+                    className="rounded-[1.25rem] bg-white/95 text-slate-800 dark:bg-slate-950/95 dark:text-slate-100"
                     mode="single"
                     month={currentMonth}
                     onMonthChange={setCurrentMonth}

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class SystemSetting extends Model
 {
@@ -19,12 +20,19 @@ class SystemSetting extends Model
 
     public static function current(): self
     {
-        return static::query()->firstOrCreate([], [
+        return Cache::rememberForever('system_settings:current', fn () => static::query()->firstOrCreate([], [
             'timezone' => 'UTC',
             'company_name' => 'EmOne System',
             'company_address' => null,
             'company_email' => null,
             'company_phone' => null,
-        ]);
+        ]));
+    }
+
+    public static function refreshCache(): self
+    {
+        Cache::forget('system_settings:current');
+
+        return static::current();
     }
 }

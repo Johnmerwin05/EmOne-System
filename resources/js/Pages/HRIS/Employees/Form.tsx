@@ -1143,7 +1143,7 @@ export default function EmployeeFormPage({
                             <Button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 h-11 rounded-2xl bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                                className="px-6 h-11 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-400"
                             >
                                 {submitting ? (
                                     <LoaderCircle className="w-4 h-4 animate-spin" />

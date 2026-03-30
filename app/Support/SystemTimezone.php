@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 class SystemTimezone
 {
+    protected static ?string $cachedTimezone = null;
+
     protected const ABBREVIATIONS = [
         'UTC' => 'UTC',
         'GMT' => 'UTC',
@@ -24,7 +26,14 @@ class SystemTimezone
 
     public static function current(): string
     {
-        return self::normalize(SystemSetting::current()->timezone);
+        return self::$cachedTimezone ??= self::normalize(SystemSetting::current()->timezone);
+    }
+
+    public static function refresh(): string
+    {
+        self::$cachedTimezone = null;
+
+        return self::current();
     }
 
     public static function normalize(?string $value): string

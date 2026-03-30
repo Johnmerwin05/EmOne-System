@@ -74,20 +74,28 @@ const initialMeta: PaginationMeta = {
     to: null,
 };
 
-export default function EmployeeIndex() {
-    const [employees, setEmployees] = useState<Employee[]>([]);
+export default function EmployeeIndex({ initialData = null }) {
+    const [employees, setEmployees] = useState<Employee[]>(
+        initialData?.data ?? [],
+    );
     const [filters, setFilters] =
-        useState<EmployeeFilterValues>(initialFilters);
-    const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
-    const [options, setOptions] = useState({ departments: [], sections: [] });
-    const [loading, setLoading] = useState(true);
+        useState<EmployeeFilterValues>(initialData?.filters ?? initialFilters);
+    const [meta, setMeta] = useState<PaginationMeta>(initialData?.meta ?? initialMeta);
+    const [options, setOptions] = useState(initialData?.options ?? { departments: [], sections: [] });
+    const [loading, setLoading] = useState(!initialData);
     const [deletingId, setDeletingId] = useState<number | null>(null);
     const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(
         null,
     );
     const [error, setError] = useState("");
+    const [hasHydratedInitialData, setHasHydratedInitialData] = useState(Boolean(initialData));
 
     useEffect(() => {
+        if (hasHydratedInitialData) {
+            setHasHydratedInitialData(false);
+            return;
+        }
+
         const timeout = window.setTimeout(() => {
             void loadEmployees(meta.current_page);
         }, 250);
@@ -98,6 +106,7 @@ export default function EmployeeIndex() {
         filters.department,
         filters.section,
         meta.current_page,
+        hasHydratedInitialData,
     ]);
 
     const loadEmployees = async (targetPage = 1) => {

@@ -30,7 +30,11 @@ class LeaveRequestResource extends JsonResource
 
         if ($this->relationLoaded('employee') && $this->employee && $this->relationLoaded('leaveType') && $this->leaveType) {
             $balanceService = app(LeaveBalanceService::class);
-            $availableBalance = $balanceService->availableBalance($this->employee, $this->leaveType);
+            $summaryItems = $employeeBalanceSummary['items'] ?? [];
+            $summaryMatch = collect($summaryItems)->first(
+                fn (array $item) => (int) $item['leave_type_id'] === (int) $this->leaveType->id
+            );
+            $availableBalance = $summaryMatch['available'] ?? $balanceService->availableBalance($this->employee, $this->leaveType);
             $requiredBalance = $balanceService->deductionAmount($this->leaveType, (float) $this->number_of_days);
             $hasSufficientBalance = $availableBalance === INF || $availableBalance >= $requiredBalance;
             $balanceMessage = $hasSufficientBalance

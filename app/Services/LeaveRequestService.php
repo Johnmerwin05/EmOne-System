@@ -9,7 +9,10 @@ use App\Models\LeaveType;
 use App\Models\User;
 use App\Support\LeaveBalanceService;
 use App\Support\LeaveRequestWorkflow;
+use App\Support\RealtimePublisher;
+use App\Support\UserActivity;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,12 +22,13 @@ class LeaveRequestService
         protected LeaveBalanceService $leaveBalanceService,
         protected LeaveRequestWorkflow $workflow,
         protected LeaveTypeService $leaveTypeService,
+        protected RealtimePublisher $realtimePublisher,
     ) {}
 
     public function listForEmployee(User $user, array $filters, int $perPage = 10, int $page = 1): array
     {
         $employee = $this->employeeForUser($user);
-        $balanceSummary = $this->leaveBalanceService->syncEmployeeBalances($employee);
+        $balanceSummary = $this->leaveBalanceService->summaryForEmployee($employee);
 
         $query = LeaveRequest::query()
             ->with($this->relations())
@@ -72,7 +76,7 @@ class LeaveRequestService
                 'leave_balances' => $balanceSummary['items'],
             ],
             'approval_queue' => LeaveRequestResource::collection(
-                $this->approvalQueueForUser($user)->get()
+                $this->approvalQueueForUser($user)->limit(5)->get()
             )->resolve(),
         ];
     }
@@ -91,9 +95,12 @@ class LeaveRequestService
             ->latest('id')
             ->paginate($perPage, ['*'], 'page', $page);
 
-        $leaveRequests->getCollection()->each(function (LeaveRequest $leaveRequest) {
+        $employeeSummaries = [];
+
+        $leaveRequests->getCollection()->each(function (LeaveRequest $leaveRequest) use (&$employeeSummaries) {
             if ($leaveRequest->employee) {
-                $summary = $this->leaveBalanceService->syncEmployeeBalances($leaveRequest->employee);
+                $summary = $employeeSummaries[$leaveRequest->employee->id]
+                    ??= $this->leaveBalanceService->summaryForEmployee($leaveRequest->employee);
                 $this->attachComputedBalances($leaveRequest->employee, $summary);
             }
         });
@@ -136,7 +143,7 @@ class LeaveRequestService
                 'can_view_team_requests' => $roleScope['key'] !== 'self',
             ],
             'polling' => [
-                'interval_ms' => 15000,
+                'interval_ms' => 45000,
             ],
             'sources' => [
                 'leave_enabled' => true,
@@ -150,7 +157,7 @@ class LeaveRequestService
         $employee = $this->employeeForUser($user);
         $leaveType = LeaveType::query()->findOrFail((int) $data['leave_type_id']);
 
-        return DB::transaction(function () use ($employee, $leaveType, $data) {
+        $leaveRequest = DB::transaction(function () use ($employee, $leaveType, $data) {
             $leaveRequest = LeaveRequest::query()->create([
                 'employee_id' => $employee->id,
                 'leave_type_id' => $leaveType->id,
@@ -163,6 +170,12 @@ class LeaveRequestService
 
             return $this->workflow->initialize($leaveRequest);
         });
+
+        return $this->syncRealtimeAfterLeaveRequestChange(
+            $leaveRequest->fresh($this->relations()),
+            'submitted',
+            $user,
+        );
     }
 
     public function updateForAuthenticatedEmployee(User $user, LeaveRequest $leaveRequest, array $data): LeaveRequest
@@ -173,7 +186,7 @@ class LeaveRequestService
 
         $leaveType = LeaveType::query()->findOrFail((int) $data['leave_type_id']);
 
-        return DB::transaction(function () use ($leaveRequest, $leaveType, $data) {
+        $leaveRequest = DB::transaction(function () use ($leaveRequest, $leaveType, $data) {
             $leaveRequest->update([
                 'leave_type_id' => $leaveType->id,
                 'leave_type' => $leaveType->leave_type_name,
@@ -187,6 +200,12 @@ class LeaveRequestService
 
             return $this->workflow->initialize($leaveRequest->fresh());
         });
+
+        return $this->syncRealtimeAfterLeaveRequestChange(
+            $leaveRequest->fresh($this->relations()),
+            'resubmitted',
+            $user,
+        );
     }
 
     public function deleteForAuthenticatedEmployee(User $user, LeaveRequest $leaveRequest): void
@@ -194,14 +213,19 @@ class LeaveRequestService
         $employee = $this->employeeForUser($user);
         $this->ensureOwnedByEmployee($leaveRequest, $employee);
         $this->ensureEditable($leaveRequest);
+        $leaveRequest->loadMissing($this->relations());
         $leaveRequest->delete();
+
+        $this->leaveBalanceService->forgetEmployeeSummary($employee);
+        $this->refreshUsers([$employee->user, $leaveRequest->currentApprover, $leaveRequest->finalApprover]);
+        $this->realtimePublisher->broadcastLeaveRequestChanged($leaveRequest);
     }
 
     public function showForAuthenticatedEmployee(User $user, LeaveRequest $leaveRequest): LeaveRequest
     {
         $employee = $this->employeeForUser($user);
         $this->ensureOwnedByEmployee($leaveRequest, $employee);
-        $this->attachComputedBalances($employee, $this->leaveBalanceService->syncEmployeeBalances($employee));
+        $this->attachComputedBalances($employee, $this->leaveBalanceService->summaryForEmployee($employee));
 
         return $leaveRequest->load($this->relations());
     }
@@ -226,7 +250,7 @@ class LeaveRequestService
             ]);
         }
 
-        return DB::transaction(function () use ($leaveRequest, $data, $user) {
+        $leaveRequest = DB::transaction(function () use ($leaveRequest, $data, $user) {
             $activeApproval = $leaveRequest->approvals()
                 ->where('approver_user_id', $user->id)
                 ->where('status', 'Pending')
@@ -249,16 +273,11 @@ class LeaveRequestService
                     'approved_at' => null,
                 ]);
 
-                $this->leaveBalanceService->syncEmployeeBalances($leaveRequest->employee);
-
                 return $leaveRequest->fresh($this->relations());
             }
 
             $leaveType = $leaveRequest->leaveType ?? LeaveType::query()->findOrFail((int) $leaveRequest->leave_type_id);
-            $availableBalance = $this->leaveBalanceService->availableBalance(
-                $leaveRequest->employee,
-                $leaveType,
-            );
+            $availableBalance = $this->leaveBalanceService->availableBalance($leaveRequest->employee, $leaveType);
             $deductionAmount = $this->leaveBalanceService->deductionAmount(
                 $leaveType,
                 (float) $leaveRequest->number_of_days,
@@ -307,6 +326,30 @@ class LeaveRequestService
 
             return $leaveRequest->fresh($this->relations());
         });
+
+        return $this->syncRealtimeAfterLeaveRequestChange(
+            $leaveRequest,
+            $data['decision'] === 'approve' ? 'approved' : 'rejected',
+            $user,
+        );
+    }
+
+    public function initialEmployeeListPayload(User $user): array
+    {
+        return $this->listForEmployee($user, [
+            'search' => '',
+            'status' => '',
+            'leave_type_id' => '',
+        ]);
+    }
+
+    public function initialApprovalsPayload(User $user): array
+    {
+        return $this->listApprovalsForUser($user, [
+            'search' => '',
+            'status' => '',
+            'request_type' => '',
+        ]);
     }
 
     protected function employeeForUser(User $user): Employee
@@ -477,5 +520,115 @@ class LeaveRequestService
     protected function attachComputedBalances(Employee $employee, array $summary): void
     {
         $employee->setAttribute('computed_leave_balances', $summary);
+    }
+
+    protected function syncRealtimeAfterLeaveRequestChange(LeaveRequest $leaveRequest, string $action, ?User $actor = null): LeaveRequest
+    {
+        $leaveRequest->loadMissing($this->relations());
+        $this->leaveBalanceService->forgetEmployeeSummary($leaveRequest->employee);
+
+        $users = collect([
+            $leaveRequest->employee?->user,
+            $leaveRequest->currentApprover,
+            $leaveRequest->finalApprover,
+        ])->filter();
+
+        $this->refreshUsers($users);
+        $this->realtimePublisher->broadcastLeaveRequestChanged($leaveRequest);
+        $this->dispatchLeaveNotifications($leaveRequest, $users, $action, $actor);
+
+        return $leaveRequest;
+    }
+
+    protected function dispatchLeaveNotifications(LeaveRequest $leaveRequest, Collection $users, string $action, ?User $actor = null): void
+    {
+        $title = sprintf(
+            '%s leave request',
+            $leaveRequest->employee?->full_name ?? 'Employee',
+        );
+
+        $meta = [
+            'leave_request_id' => $leaveRequest->id,
+            'status' => $leaveRequest->status,
+            'action' => $action,
+        ];
+
+        $users
+            ->filter(fn ($user) => $user instanceof User)
+            ->unique('id')
+            ->each(function (User $recipient) use ($leaveRequest, $action, $actor, $title, $meta) {
+                $message = $this->buildLeaveNotificationMessage($leaveRequest, $recipient, $action, $actor);
+
+                if ($message === null) {
+                    return;
+                }
+
+                $this->realtimePublisher->notifyUsers(
+                    [$recipient],
+                    $title,
+                    $message,
+                    '/portal/leave-request',
+                    'leave',
+                    $meta,
+                );
+            });
+    }
+
+    protected function buildLeaveNotificationMessage(LeaveRequest $leaveRequest, User $recipient, string $action, ?User $actor = null): ?string
+    {
+        $requestorName = $leaveRequest->employee?->full_name ?? 'The employee';
+        $currentLevel = $leaveRequest->current_approval_level;
+        $actorLabel = $actor ? $this->approvalActorLabel($actor) : 'approver';
+        $requestLabel = (int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+            ? 'Your'
+            : "{$requestorName}'s";
+
+        return match ($action) {
+            'submitted' => (int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+                ? "{$requestLabel} leave request is pending {$currentLevel} approval."
+                : "{$requestLabel} leave request is pending your {$currentLevel} approval.",
+            'resubmitted' => (int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+                ? "{$requestLabel} leave request was updated and is pending {$currentLevel} approval."
+                : "{$requestLabel} leave request was updated and is pending your {$currentLevel} approval.",
+            'approved' => $leaveRequest->status === 'Pending'
+                ? ((int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+                    ? "{$requestLabel} leave request was approved by {$actorLabel} and is now pending {$leaveRequest->current_approval_level} approval."
+                    : "{$requestLabel} leave request was approved by {$actorLabel} and is now pending your {$leaveRequest->current_approval_level} approval.")
+                : ((int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+                    ? "{$requestLabel} leave request was fully approved by {$actorLabel}."
+                    : "{$requestLabel} leave request was fully approved."),
+            'rejected' => (int) $recipient->id === (int) $leaveRequest->employee?->user?->id
+                ? "{$requestLabel} leave request was rejected by {$actorLabel}."
+                : "{$requestLabel} leave request was rejected.",
+            default => null,
+        };
+    }
+
+    protected function approvalActorLabel(User $user): string
+    {
+        if ($user->isAdminLike()) {
+            return 'System Admin';
+        }
+
+        if ($user->isManager()) {
+            return 'Manager';
+        }
+
+        if ($user->isSupervisor()) {
+            return 'Supervisor';
+        }
+
+        return $user->name;
+    }
+
+    protected function refreshUsers(iterable $users): void
+    {
+        Collection::make($users)
+            ->filter(fn ($user) => $user instanceof User)
+            ->unique('id')
+            ->each(function (User $user) {
+                UserActivity::forgetCachedDashboard($user);
+                $this->realtimePublisher->broadcastDashboard($user->fresh(['employee', 'roles']));
+            });
     }
 }

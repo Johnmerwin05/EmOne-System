@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\LeaveTypeController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\PortalApprovalController;
 use App\Http\Controllers\Api\RoleController;
@@ -25,6 +26,8 @@ Route::middleware(['web', 'auth'])
     ->group(function () {
         Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
         Route::get('portal/approvals', [PortalApprovalController::class, 'index'])->name('portal.approvals.index');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
         Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
         Route::apiResource('employees', EmployeeController::class);
