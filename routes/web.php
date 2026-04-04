@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ClockController;
+use App\Http\Controllers\CalendarPageController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
 use App\Http\Controllers\LeaveTypePageController;
@@ -8,10 +9,12 @@ use App\Http\Controllers\PortalDtrPageController;
 use App\Http\Controllers\PortalApprovalPageController;
 use App\Http\Controllers\PortalLeaveRequestPageController;
 use App\Http\Controllers\PortalDashboardController;
+use App\Http\Controllers\PortalSchedulePageController;
 use App\Http\Controllers\PositionPageController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RolePageController;
 use App\Http\Controllers\SectionPageController;
+use App\Http\Controllers\ScheduleAssignmentPageController;
 use App\Http\Controllers\SystemSettingPageController;
 use App\Http\Controllers\UserPageController;
 use Illuminate\Support\Facades\Route;
@@ -23,7 +26,8 @@ Route::get('/', fn () => Inertia::render('Home/Index'))
 
 Route::middleware('auth')->group(function () {
     Route::get('/portal', PortalDashboardController::class)->name('portal.dashboard');
-    Route::get('/portal/dtr', PortalDtrPageController::class)->name('portal.dtr');
+    Route::get('/portal/attendance', PortalDtrPageController::class)->name('portal.attendance');
+    Route::get('/portal/schedule', PortalSchedulePageController::class)->name('portal.schedule');
     Route::get('/portal/approvals', PortalApprovalPageController::class)->name('portal.approvals');
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
     Route::post('/clock/in', [ClockController::class, 'clockIn'])->name('clock.in');
@@ -267,8 +271,12 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('/hris/leaves')->name('leave-types.')->group(function () {
         Route::get('/', [LeaveTypePageController::class, 'index'])->name('index');
+        Route::get('/create', [LeaveTypePageController::class, 'create'])->name('create');
         Route::get('/{leaveType}/edit', [LeaveTypePageController::class, 'edit'])->name('edit');
     });
+
+    Route::get('/hris/calendar', CalendarPageController::class)->name('hris.calendar');
+    Route::get('/hris/schedules', ScheduleAssignmentPageController::class)->name('hris.schedules');
 
     Route::prefix('/hris/departments')->name('departments.')->group(function () {
         Route::get('/', [DepartmentPageController::class, 'index'])->name('index');

@@ -136,7 +136,7 @@ export const NotificationBell = React.memo(function NotificationBell() {
                 <Button
                     type="button"
                     variant="outline"
-                    className="relative h-10 px-3 shadow-sm rounded-2xl border-slate-300/70 bg-white/75 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                    className="relative h-10 px-3 text-white shadow-sm rounded-2xl border-slate-300/70 bg-slate-800 hover:bg-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
                 >
                     <Bell className="w-4 h-4 text-amber-500 dark:text-amber-300" />
 
@@ -256,7 +256,7 @@ export const NavUser = React.memo(function NavUser() {
                     <Button
                         type="button"
                         variant="outline"
-                        className="h-10 px-2 py-6 rounded-2xl bg-white/75 text-slate-700 hover:bg-white dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                        className="h-10 px-2 py-6 text-white rounded-2xl bg-slate-800 hover:bg-slate-700 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
                     >
                         <Avatar className="w-8 h-8 rounded-xl">
                             <AvatarImage src={user.avatar} alt={user.name} />
@@ -308,7 +308,7 @@ export const NavUser = React.memo(function NavUser() {
 
                     <DropdownMenuGroup>
                         <DropdownMenuItem
-                            className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white dark:focus:bg-white/8 dark:focus:text-white"
+                            className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-600 dark:hover:text-slate-200 dark:focus:bg-slate-600 dark:focus:text-white"
                             onSelect={(event) => {
                                 event.preventDefault();
                                 router.visit("/profile");
@@ -319,7 +319,7 @@ export const NavUser = React.memo(function NavUser() {
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
-                            className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white dark:focus:bg-white/8 dark:focus:text-white"
+                            className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-600 dark:hover:text-white dark:focus:bg-slate-600dark:focus:text-white"
                             onSelect={(event) => {
                                 event.preventDefault();
                                 toggleTheme();
@@ -333,7 +333,7 @@ export const NavUser = React.memo(function NavUser() {
                             {isDark ? "Light Mode" : "Dark Mode"}
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-white/8 dark:hover:text-white dark:focus:bg-white/8 dark:focus:text-white">
+                        <DropdownMenuItem className="rounded-xl px-3 py-2.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus:bg-slate-100 focus:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-600 dark:hover:text-white dark:focus:bg-slate-600 dark:focus:text-white">
                             <CreditCard className="w-4 h-4 mr-2 text-violet-500 dark:text-violet-300" />
                             Support
                         </DropdownMenuItem>

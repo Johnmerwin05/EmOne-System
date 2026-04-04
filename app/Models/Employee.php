@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Employee extends Model
 {
@@ -82,5 +83,15 @@ class Employee extends Model
     public function leaveBalances(): HasMany
     {
         return $this->hasMany(EmployeeLeaveBalance::class);
+    }
+
+    public function scheduleAssignments(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            ScheduleAssignment::class,
+            'employee_schedule_assignment',
+            'employee_id',
+            'schedule_assignment_id',
+        );
     }
 }

@@ -79,8 +79,8 @@ export function DatePicker({
                     type="button"
                     variant="outline"
                     className={cn(
-                        "h-11 w-full justify-between rounded-2xl border border-slate-200/70 bg-white/90 px-3 text-left font-normal text-slate-800 shadow-sm hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-slate-950/50 dark:text-slate-100 dark:hover:bg-white/10 dark:hover:text-white",
-                        !value && "text-slate-400 dark:text-slate-500",
+                        "h-11 w-full justify-between rounded-2xl border border-slate-300/70 bg-slate-800 px-3 text-left font-normal text-white shadow-sm hover:bg-slate-700 hover:text-slate-300 dark:border-white/10 dark:bg-slate-950/50 dark:text-white dark:hover:bg-white/10 dark:hover:text-white",
+                        !value && "text-white/70 dark:text-white/70",
                         className,
                     )}
                 >
@@ -103,7 +103,7 @@ export function DatePicker({
                             onClick={goToPreviousMonth}
                             className={cn(
                                 buttonVariants({ variant: "outline" }),
-                                "h-9 w-9 rounded-xl border-slate-200/70 bg-white/90 p-0 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
+                                "h-9 w-9 rounded-xl border-slate-300/70 bg-slate-800 p-0 text-slate-300 hover:bg-slate-700 hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white",
                             )}
                         >
                             <ChevronLeft className="w-4 h-4" />
@@ -162,7 +162,7 @@ export function DatePicker({
                             onClick={goToNextMonth}
                             className={cn(
                                 buttonVariants({ variant: "outline" }),
-                                "h-9 w-9 rounded-xl border-slate-200/70 bg-white/90 p-0 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white",
+                                "h-9 w-9 rounded-xl border-slate-300/70 bg-slate-800 p-0 text-slate-300 hover:bg-slate-700 hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white",
                             )}
                         >
                             <ChevronRight className="w-4 h-4" />

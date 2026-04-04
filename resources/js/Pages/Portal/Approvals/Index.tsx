@@ -1,7 +1,14 @@
 // @ts-nocheck
 import axios from "axios";
 import { Head } from "@inertiajs/react";
-import { CheckCheck, LoaderCircle, RefreshCcw, TimerReset, TriangleAlert, XCircle } from "lucide-react";
+import {
+    CheckCheck,
+    LoaderCircle,
+    RefreshCcw,
+    TimerReset,
+    TriangleAlert,
+    XCircle,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
@@ -73,7 +80,8 @@ const initialResponseState: Pick<
     permissions: {
         can_decide: false,
         role_scope: "My requests",
-        role_scope_description: "You can only view requests that you submitted.",
+        role_scope_description:
+            "You can only view requests that you submitted.",
         can_view_team_requests: false,
     },
     options: {
@@ -91,8 +99,12 @@ const initialResponseState: Pick<
 
 export default function PortalApprovalsIndex({ initialData = null }) {
     const [items, setItems] = useState<LeaveRequest[]>(initialData?.data ?? []);
-    const [filters, setFilters] = useState<PortalApprovalFilterValues>(initialData?.filters ?? initialFilters);
-    const [meta, setMeta] = useState<PaginationMeta>(initialData?.meta ?? initialMeta);
+    const [filters, setFilters] = useState<PortalApprovalFilterValues>(
+        initialData?.filters ?? initialFilters,
+    );
+    const [meta, setMeta] = useState<PaginationMeta>(
+        initialData?.meta ?? initialMeta,
+    );
     const [responseState, setResponseState] = useState(
         initialData
             ? {
@@ -108,9 +120,13 @@ export default function PortalApprovalsIndex({ initialData = null }) {
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [decisionItem, setDecisionItem] = useState<LeaveRequest | null>(null);
-    const [decisionType, setDecisionType] = useState<"approve" | "reject">("approve");
+    const [decisionType, setDecisionType] = useState<"approve" | "reject">(
+        "approve",
+    );
     const [processingId, setProcessingId] = useState<number | null>(null);
-    const [hasHydratedInitialData, setHasHydratedInitialData] = useState(Boolean(initialData));
+    const [hasHydratedInitialData, setHasHydratedInitialData] = useState(
+        Boolean(initialData),
+    );
     useEffect(() => {
         if (hasHydratedInitialData) {
             setHasHydratedInitialData(false);
@@ -122,7 +138,13 @@ export default function PortalApprovalsIndex({ initialData = null }) {
         }, 250);
 
         return () => window.clearTimeout(timeout);
-    }, [filters.search, filters.status, filters.request_type, meta.current_page, hasHydratedInitialData]);
+    }, [
+        filters.search,
+        filters.status,
+        filters.request_type,
+        meta.current_page,
+        hasHydratedInitialData,
+    ]);
 
     useEffect(() => {
         if (window.Echo) {
@@ -137,11 +159,22 @@ export default function PortalApprovalsIndex({ initialData = null }) {
     }, [meta.current_page, responseState.polling.interval_ms]);
 
     useUserRealtime(
-        useCallback((event) => {
-            if (event.type === "approvals.changed" || event.type === "leave.requests.changed") {
-                void loadApprovals(meta.current_page, { silent: true });
-            }
-        }, [meta.current_page, filters.search, filters.status, filters.request_type]),
+        useCallback(
+            (event) => {
+                if (
+                    event.type === "approvals.changed" ||
+                    event.type === "leave.requests.changed"
+                ) {
+                    void loadApprovals(meta.current_page, { silent: true });
+                }
+            },
+            [
+                meta.current_page,
+                filters.search,
+                filters.status,
+                filters.request_type,
+            ],
+        ),
         true,
     );
 
@@ -181,7 +214,10 @@ export default function PortalApprovalsIndex({ initialData = null }) {
         }
     };
 
-    const updateItemLocally = (target: LeaveRequest, status: "Approved" | "Rejected") => {
+    const updateItemLocally = (
+        target: LeaveRequest,
+        status: "Approved" | "Rejected",
+    ) => {
         setItems((current) =>
             current.map((item) =>
                 item.id === target.id
@@ -222,8 +258,14 @@ export default function PortalApprovalsIndex({ initialData = null }) {
         const target = decisionItem;
         const nextStatus = decisionType === "approve" ? "Approved" : "Rejected";
 
-        if (decisionType === "approve" && target.approval_checks?.has_sufficient_balance === false) {
-            setError(target.approval_checks.balance_message || "The employee does not have enough leave balance for approval.");
+        if (
+            decisionType === "approve" &&
+            target.approval_checks?.has_sufficient_balance === false
+        ) {
+            setError(
+                target.approval_checks.balance_message ||
+                    "The employee does not have enough leave balance for approval.",
+            );
             setDecisionItem(null);
             return;
         }
@@ -281,10 +323,22 @@ export default function PortalApprovalsIndex({ initialData = null }) {
             <Head title="Approvals" />
 
             <section className="grid gap-4 xl:grid-cols-4">
-                <LeaveMetricCard value={responseState.summary.pending} label="Pending requests" />
-                <LeaveMetricCard value={responseState.summary.approved} label="Approved requests" />
-                <LeaveMetricCard value={responseState.summary.rejected} label="Rejected requests" />
-                <LeaveMetricCard value={responseState.summary.actionable} label="Awaiting your action" />
+                <LeaveMetricCard
+                    value={responseState.summary.pending}
+                    label="Pending requests"
+                />
+                <LeaveMetricCard
+                    value={responseState.summary.approved}
+                    label="Approved requests"
+                />
+                <LeaveMetricCard
+                    value={responseState.summary.rejected}
+                    label="Rejected requests"
+                />
+                <LeaveMetricCard
+                    value={responseState.summary.actionable}
+                    label="Awaiting your action"
+                />
             </section>
 
             <ApprovalScopeCard
@@ -293,19 +347,29 @@ export default function PortalApprovalsIndex({ initialData = null }) {
             />
 
             <SectionCard className="p-0">
-                <div className="border-b border-white/10 p-5">
+                <div className="p-5 border-b border-white/10">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 className="text-xl font-semibold text-white">Request approval queue</h2>
-                            <p className="mt-1 text-sm text-slate-400">{requestTypeSummary}</p>
+                            <h2 className="text-xl font-semibold text-foreground">
+                                Request approval queue
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-400">
+                                {requestTypeSummary}
+                            </p>
                         </div>
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => void loadApprovals(meta.current_page, { silent: true })}
+                            onClick={() =>
+                                void loadApprovals(meta.current_page, {
+                                    silent: true,
+                                })
+                            }
                             className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                         >
-                            <RefreshCcw className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`} />
+                            <RefreshCcw
+                                className={`h-4 w-4 ${loading || refreshing ? "animate-spin" : ""}`}
+                            />
                             Refresh
                         </Button>
                     </div>
@@ -313,18 +377,38 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                         <ApprovalFilters
                             filters={filters}
                             statusOptions={responseState.options.statuses}
-                            requestTypeOptions={responseState.options.request_types}
+                            requestTypeOptions={
+                                responseState.options.request_types
+                            }
                             onSearchChange={(value) => {
-                                setFilters((current) => ({ ...current, search: value }));
-                                setMeta((current) => ({ ...current, current_page: 1 }));
+                                setFilters((current) => ({
+                                    ...current,
+                                    search: value,
+                                }));
+                                setMeta((current) => ({
+                                    ...current,
+                                    current_page: 1,
+                                }));
                             }}
                             onStatusChange={(value) => {
-                                setFilters((current) => ({ ...current, status: value }));
-                                setMeta((current) => ({ ...current, current_page: 1 }));
+                                setFilters((current) => ({
+                                    ...current,
+                                    status: value,
+                                }));
+                                setMeta((current) => ({
+                                    ...current,
+                                    current_page: 1,
+                                }));
                             }}
                             onRequestTypeChange={(value) => {
-                                setFilters((current) => ({ ...current, request_type: value }));
-                                setMeta((current) => ({ ...current, current_page: 1 }));
+                                setFilters((current) => ({
+                                    ...current,
+                                    request_type: value,
+                                }));
+                                setMeta((current) => ({
+                                    ...current,
+                                    current_page: 1,
+                                }));
                             }}
                         />
                     </div>
@@ -332,121 +416,177 @@ export default function PortalApprovalsIndex({ initialData = null }) {
 
                 {error ? (
                     <div className="px-5 pt-5">
-                        <div className="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">
+                        <div className="px-4 py-3 text-sm border rounded-2xl border-rose-400/20 bg-rose-400/10 text-rose-200">
                             {error}
                         </div>
                     </div>
                 ) : null}
 
                 <div className="px-5 pb-2">
-                    <Table className="border-separate border-spacing-y-3 text-left">
+                    <Table className="text-left">
                         <TableHeader>
-                            <TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500">
-                                <TableHead className="px-4 py-2 font-medium text-slate-500">Employee</TableHead>
-                                <TableHead className="px-4 py-2 font-medium text-slate-500">Request</TableHead>
-                                <TableHead className="px-4 py-2 font-medium text-slate-500">Date(s)</TableHead>
-                                <TableHead className="px-4 py-2 font-medium text-slate-500">Status</TableHead>
-                                <TableHead className="px-4 py-2 text-right font-medium text-slate-500">Actions</TableHead>
+                            <TableRow className="border-slate-200/70 text-xs uppercase tracking-[0.24em] text-slate-500 hover:bg-transparent dark:border-white/10">
+                                <TableHead className="px-4 py-2 font-medium text-slate-500">
+                                    Employee
+                                </TableHead>
+                                <TableHead className="px-4 py-2 font-medium text-slate-500">
+                                    Request
+                                </TableHead>
+                                <TableHead className="px-4 py-2 font-medium text-slate-500">
+                                    Date(s)
+                                </TableHead>
+                                <TableHead className="px-4 py-2 font-medium text-slate-500">
+                                    Status
+                                </TableHead>
+                                <TableHead className="px-4 py-2 font-medium text-right text-slate-500">
+                                    Actions
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableRow className="border-transparent">
-                                    <TableCell colSpan={5} className="px-4 py-12 text-center text-sm text-slate-400">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
+                                    <TableCell
+                                        colSpan={5}
+                                        className="px-4 py-12 text-sm text-center text-slate-400"
+                                    >
                                         <span className="inline-flex items-center gap-2">
-                                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                                            <LoaderCircle className="w-4 h-4 animate-spin" />
                                             Loading approval requests...
                                         </span>
                                     </TableCell>
                                 </TableRow>
                             ) : items.length === 0 ? (
-                                <TableRow className="border-transparent">
-                                    <TableCell colSpan={5} className="px-4 py-12 text-center text-sm text-slate-400">
-                                        No requests matched your current scope and filters.
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
+                                    <TableCell
+                                        colSpan={5}
+                                        className="px-4 py-12 text-sm text-center text-slate-400"
+                                    >
+                                        No requests matched your current scope
+                                        and filters.
                                     </TableCell>
                                 </TableRow>
                             ) : (
                                 items.map((item) => (
                                     <TableRow
                                         key={item.id}
-                                        className="border-transparent bg-slate-950/40 shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+                                        className="border-slate-200/70 dark:border-white/10"
                                     >
-                                        <TableCell className="rounded-l-3xl border border-r-0 border-white/10 px-4 py-4 align-top">
-                                            <div className="font-medium text-white">{item.employee.full_name}</div>
+                                        <TableCell className="px-4 py-4 align-top text-slate-950 dark:text-white">
+                                            <div className="font-medium">
+                                                {item.employee.full_name}
+                                            </div>
                                             <div className="mt-1 text-sm text-slate-400">
-                                                {item.employee.department} / {item.employee.section || "No section"}
+                                                {item.employee.department} /{" "}
+                                                {item.employee.section ||
+                                                    "No section"}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="border border-x-0 border-white/10 px-4 py-4 align-top text-sm text-slate-300">
-                                            <div className="font-medium text-white">
-                                                {item.request_type_label || "Request"}
+                                        <TableCell className="px-4 py-4 text-sm align-top text-slate-700 dark:text-slate-300">
+                                            <div className="font-medium text-slate-950 dark:text-white">
+                                                {item.request_type_label ||
+                                                    "Request"}
                                             </div>
-                                            <div className="mt-1">{item.leave_type}</div>
-                                            <div className="mt-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-slate-400">
+                                            <div className="mt-1">
+                                                {item.leave_type}
+                                            </div>
+                                            <div className="mt-2 text-slate-400">
                                                 {item.reason}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="border border-x-0 border-white/10 px-4 py-4 align-top text-sm text-slate-300">
+                                        <TableCell className="px-4 py-4 text-sm align-top text-slate-700 dark:text-slate-300">
                                             <div>
-                                                {item.start_date} to {item.end_date}
+                                                {item.start_date} to{" "}
+                                                {item.end_date}
                                             </div>
                                             <div className="mt-2 text-slate-400">
-                                                {item.number_of_days} day{item.number_of_days !== 1 ? "s" : ""}
+                                                {item.number_of_days} day
+                                                {item.number_of_days !== 1
+                                                    ? "s"
+                                                    : ""}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="border border-x-0 border-white/10 px-4 py-4 align-top">
+                                        <TableCell className="px-4 py-4 align-top">
                                             <span
                                                 className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${leaveStatusTone(item.status)}`}
                                             >
                                                 {item.status}
                                             </span>
                                             <div className="mt-3 space-y-2 text-sm text-slate-400">
-                                                <div>Stage: {item.current_approval_level || "Completed"}</div>
+                                                <div>
+                                                    Stage:{" "}
+                                                    {item.current_approval_level ||
+                                                        "Completed"}
+                                                </div>
                                                 <div>
                                                     Submitted:{" "}
                                                     {item.submitted_at
-                                                        ? new Date(item.submitted_at).toLocaleDateString()
+                                                        ? new Date(
+                                                              item.submitted_at,
+                                                          ).toLocaleDateString()
                                                         : "Draft"}
                                                 </div>
-                                                {item.approval_checks?.has_sufficient_balance === false ? (
-                                                    <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-amber-200">
-                                                        {item.approval_checks.balance_message}
+                                                {item.approval_checks
+                                                    ?.has_sufficient_balance ===
+                                                false ? (
+                                                    <div className="px-3 py-2 border rounded-2xl border-amber-400/20 bg-amber-400/10 text-amber-200">
+                                                        {
+                                                            item.approval_checks
+                                                                .balance_message
+                                                        }
                                                     </div>
                                                 ) : null}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="rounded-r-3xl border border-l-0 border-white/10 px-4 py-4 align-top">
+                                        <TableCell className="px-4 py-4 align-top">
                                             {item.actions.can_decide ? (
                                                 <div className="flex justify-end gap-2">
                                                     <Button
                                                         type="button"
                                                         onClick={() => {
-                                                            setDecisionType("approve");
-                                                            setDecisionItem(item);
+                                                            setDecisionType(
+                                                                "approve",
+                                                            );
+                                                            setDecisionItem(
+                                                                item,
+                                                            );
                                                         }}
-                                                        disabled={processingId === item.id || item.approval_checks?.has_sufficient_balance === false}
-                                                        className="rounded-xl bg-emerald-500 text-white hover:bg-emerald-400"
+                                                        disabled={
+                                                            processingId ===
+                                                                item.id ||
+                                                            item.approval_checks
+                                                                ?.has_sufficient_balance ===
+                                                                false
+                                                        }
+                                                        className="text-white rounded-xl bg-emerald-500 hover:bg-emerald-400"
                                                     >
-                                                        <CheckCheck className="h-4 w-4" />
+                                                        <CheckCheck className="w-4 h-4" />
                                                         Approve
                                                     </Button>
                                                     <Button
                                                         type="button"
                                                         variant="outline"
                                                         onClick={() => {
-                                                            setDecisionType("reject");
-                                                            setDecisionItem(item);
+                                                            setDecisionType(
+                                                                "reject",
+                                                            );
+                                                            setDecisionItem(
+                                                                item,
+                                                            );
                                                         }}
-                                                        disabled={processingId === item.id}
+                                                        disabled={
+                                                            processingId ===
+                                                            item.id
+                                                        }
                                                         className="rounded-xl border-rose-400/20 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20 hover:text-rose-100"
                                                     >
-                                                        <XCircle className="h-4 w-4" />
+                                                        <XCircle className="w-4 h-4" />
                                                         Reject
                                                     </Button>
                                                 </div>
                                             ) : (
                                                 <div className="flex justify-end">
-                                                    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-400">
+                                                    <span className="inline-flex items-center gap-2 px-3 py-1 text-xs border rounded-full border-white/10 bg-white/5 text-slate-400">
                                                         <TimerReset className="h-3.5 w-3.5" />
                                                         View only
                                                     </span>
@@ -460,7 +600,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                     </Table>
                 </div>
 
-                <div className="flex flex-col gap-4 border-t border-white/10 p-5 text-sm text-slate-400">
+                <div className="flex flex-col gap-4 p-5 text-sm border-t border-white/10 text-slate-400">
                     <p>
                         {meta.total > 0
                             ? `Showing ${meta.from} to ${meta.to} of ${meta.total} requests`
@@ -474,18 +614,26 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                                     onClick={() =>
                                         setMeta((current) => ({
                                             ...current,
-                                            current_page: Math.max(1, current.current_page - 1),
+                                            current_page: Math.max(
+                                                1,
+                                                current.current_page - 1,
+                                            ),
                                         }))
                                     }
                                 />
                             </PaginationItem>
-                            {buildPagination(meta.current_page, meta.last_page).map((item, index) => (
+                            {buildPagination(
+                                meta.current_page,
+                                meta.last_page,
+                            ).map((item, index) => (
                                 <PaginationItem key={`${item}-${index}`}>
                                     {item === "ellipsis" ? (
                                         <PaginationEllipsis />
                                     ) : (
                                         <PaginationLink
-                                            isActive={item === meta.current_page}
+                                            isActive={
+                                                item === meta.current_page
+                                            }
                                             onClick={() =>
                                                 setMeta((current) => ({
                                                     ...current,
@@ -500,11 +648,17 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                             ))}
                             <PaginationItem>
                                 <PaginationNext
-                                    disabled={meta.current_page >= meta.last_page || loading}
+                                    disabled={
+                                        meta.current_page >= meta.last_page ||
+                                        loading
+                                    }
                                     onClick={() =>
                                         setMeta((current) => ({
                                             ...current,
-                                            current_page: Math.min(current.last_page, current.current_page + 1),
+                                            current_page: Math.min(
+                                                current.last_page,
+                                                current.current_page + 1,
+                                            ),
                                         }))
                                     }
                                 />
@@ -517,18 +671,32 @@ export default function PortalApprovalsIndex({ initialData = null }) {
             <ConfirmationDialog
                 open={!!decisionItem}
                 onOpenChange={(open) => !open && setDecisionItem(null)}
-                title={decisionType === "approve" ? "Approve request?" : "Reject request?"}
+                title={
+                    decisionType === "approve"
+                        ? "Approve request?"
+                        : "Reject request?"
+                }
                 description={
                     decisionItem
-                        ? decisionType === "approve" && decisionItem.approval_checks?.has_sufficient_balance === false
+                        ? decisionType === "approve" &&
+                          decisionItem.approval_checks
+                              ?.has_sufficient_balance === false
                             ? `${decisionItem.approval_checks.balance_message} Available: ${decisionItem.approval_checks.available_balance?.toFixed?.(2) ?? "0.00"} day(s). Required: ${decisionItem.approval_checks.required_balance?.toFixed?.(2) ?? "0.00"} day(s).`
                             : `${decisionItem.employee.full_name} submitted ${decisionItem.request_type_label || "a request"} for ${decisionItem.start_date} to ${decisionItem.end_date}.`
                         : ""
                 }
-                confirmText={decisionType === "approve" ? "Approve Request" : "Reject Request"}
+                confirmText={
+                    decisionType === "approve"
+                        ? "Approve Request"
+                        : "Reject Request"
+                }
                 onConfirm={submitDecision}
                 loading={processingId === decisionItem?.id}
-                confirmDisabled={decisionType === "approve" && decisionItem?.approval_checks?.has_sufficient_balance === false}
+                confirmDisabled={
+                    decisionType === "approve" &&
+                    decisionItem?.approval_checks?.has_sufficient_balance ===
+                        false
+                }
                 icon={decisionType === "approve" ? undefined : TriangleAlert}
                 tone={decisionType === "approve" ? "default" : "destructive"}
             />
@@ -547,7 +715,10 @@ function extractApprovalError(error: unknown): string {
 
         if (validationErrors && typeof validationErrors === "object") {
             for (const fieldErrors of Object.values(validationErrors)) {
-                if (Array.isArray(fieldErrors) && typeof fieldErrors[0] === "string") {
+                if (
+                    Array.isArray(fieldErrors) &&
+                    typeof fieldErrors[0] === "string"
+                ) {
                     return fieldErrors[0];
                 }
             }

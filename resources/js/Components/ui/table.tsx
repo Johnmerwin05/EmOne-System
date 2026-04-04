@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef(({ className, ...props }, ref) => (
-    <div className="app-scrollbar relative w-full overflow-auto rounded-3xl border border-slate-200/70 bg-white/70 shadow-sm dark:border-white/10 dark:bg-transparent dark:shadow-none">
+    <div className="app-scrollbar app-surface-reveal relative mb-6 w-full overflow-auto border-y border-slate-200/70 bg-transparent dark:border-white/10 md:mb-8">
         <table
             ref={ref}
             className={cn("w-full caption-bottom text-sm", className)}
@@ -25,17 +25,17 @@ const TableBody = React.forwardRef(({ className, ...props }, ref) => (
 TableBody.displayName = "TableBody";
 
 const TableRow = React.forwardRef(({ className, ...props }, ref) => (
-    <tr ref={ref} className={cn("border-b border-slate-200/70 transition-colors hover:bg-slate-100/60 data-[state=selected]:bg-muted dark:border-white/10 dark:hover:bg-white/[0.03]", className)} {...props} />
+    <tr ref={ref} className={cn("border-b border-slate-200/70 transition-colors hover:bg-transparent data-[state=selected]:bg-muted dark:border-white/10 dark:hover:bg-transparent", className)} {...props} />
 ));
 TableRow.displayName = "TableRow";
 
 const TableHead = React.forwardRef(({ className, ...props }, ref) => (
-    <th ref={ref} className={cn("h-12 px-4 text-left align-middle font-medium text-muted-foreground", className)} {...props} />
+    <th ref={ref} className={cn("h-12 px-4 text-left align-middle font-medium text-slate-500", className)} {...props} />
 ));
 TableHead.displayName = "TableHead";
 
 const TableCell = React.forwardRef(({ className, ...props }, ref) => (
-    <td ref={ref} className={cn("p-4 align-middle text-slate-700 dark:text-slate-200", className)} {...props} />
+    <td ref={ref} className={cn("p-4 align-middle text-slate-700 dark:text-slate-300", className)} {...props} />
 ));
 TableCell.displayName = "TableCell";
 

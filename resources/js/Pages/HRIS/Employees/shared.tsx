@@ -59,9 +59,18 @@ export const emptyEmployeeForm: EmployeeFormValues = {
 export function buildEmployeeForm(
     values?: Partial<EmployeeFormValues> | null,
 ): EmployeeFormValues {
+    const normalizedValues = values
+        ? Object.fromEntries(
+              Object.entries(values).map(([key, value]) => [
+                  key,
+                  value ?? emptyEmployeeForm[key],
+              ]),
+          )
+        : {};
+
     return {
         ...emptyEmployeeForm,
-        ...values,
+        ...normalizedValues,
     };
 }
 
@@ -74,7 +83,7 @@ export function employmentStatusTone(status: string): string {
         case "probation":
             return "border-amber-400/20 bg-amber-400/10 text-amber-200";
         case "resigned":
-            return "border-sky-400/20 bg-sky-400/10 text-sky-200";
+            return "border-sky-400/20 bg-sky-400/10 text-sky-300";
         case "terminated":
             return "border-rose-400/20 bg-rose-400/10 text-rose-200";
         default:

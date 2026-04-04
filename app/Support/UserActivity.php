@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AttendanceLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 class UserActivity
@@ -25,9 +26,18 @@ class UserActivity
 
     public static function todayLog(User $user, string $timezone): ?AttendanceLog
     {
+        $attendanceDay = AttendanceDay::forTimezone($timezone);
+
         return AttendanceLog::query()
             ->where('user_id', $user->id)
-            ->where('attendance_date', CarbonImmutable::now($timezone)->toDateString())
+            ->where(function (Builder $query) use ($attendanceDay) {
+                $query
+                    ->whereDate('attendance_date', $attendanceDay->date())
+                    ->orWhereBetween('clock_in_at', [
+                        $attendanceDay->startUtc()->toDateTimeString(),
+                        $attendanceDay->endUtc()->toDateTimeString(),
+                    ]);
+            })
             ->latest('clock_in_at')
             ->first();
     }
@@ -44,8 +54,9 @@ class UserActivity
                     : ['vacation_leave_balance' => 0.0, 'sick_leave_balance' => 0.0];
 
                 $timezone = self::resolveTimezone($user);
-                $nowLocal = CarbonImmutable::now($timezone);
-                $today = $nowLocal->toDateString();
+                $attendanceDay = AttendanceDay::forTimezone($timezone);
+                $nowLocal = $attendanceDay->localNow;
+                $today = $attendanceDay->date();
                 $weekStartUtc = $nowLocal->startOfWeek()->setTimezone('UTC');
                 $monthStartUtc = $nowLocal->startOfMonth()->setTimezone('UTC');
 
@@ -55,8 +66,8 @@ class UserActivity
                     ->limit(10)
                     ->get();
 
-                $activeLog = $recentLogs->first(fn (AttendanceLog $log) => $log->clock_out_at === null);
-                $todayLog = $recentLogs->first(fn (AttendanceLog $log) => optional($log->attendance_date)->format('Y-m-d') === $today);
+                $activeLog = self::activeLog($user);
+                $todayLog = self::todayLog($user, $timezone);
                 $hasCompletedAttendanceToday = (bool) ($todayLog && $todayLog->clock_in_at && $todayLog->clock_out_at);
 
                 $weekMinutes = (int) AttendanceLog::query()

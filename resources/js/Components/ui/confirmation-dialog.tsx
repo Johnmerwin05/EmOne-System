@@ -89,7 +89,7 @@ export function ConfirmationDialog({
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={loading}
-                        className="h-11 rounded-2xl border border-slate-200/70 bg-white/80 px-5 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white"
+                        className="h-11 rounded-2xl border border-slate-300/70 bg-slate-800 px-5 text-white hover:bg-slate-700 hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white"
                     >
                         {cancelText}
                     </Button>

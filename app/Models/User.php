@@ -69,4 +69,19 @@ class User extends Authenticatable
     {
         return $this->hasRole('Supervisor');
     }
+
+    public function canManageWorkCalendar(): bool
+    {
+        return $this->hasAnyRoleName(['HR Officer', 'Admin', 'System Admin']);
+    }
+
+    public function canAssignWorkSchedules(): bool
+    {
+        return $this->hasAnyRoleName(['Supervisor', 'Manager', 'Admin', 'System Admin']);
+    }
+
+    public function canAccessScheduleManagement(): bool
+    {
+        return $this->canManageWorkCalendar() || $this->canAssignWorkSchedules();
+    }
 }

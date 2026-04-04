@@ -10,6 +10,7 @@ import {
 import { Head } from "@inertiajs/react";
 
 import { AppSidebar } from "@/Components/app-sidebar";
+import { NavUser, NotificationBell } from "@/Components/nav-user";
 import { Separator } from "@/Components/ui/separator";
 import {
     SidebarInset,
@@ -82,12 +83,12 @@ export default function Page() {
                                 </div>
                             </div>
                             <div className="hidden rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300 shadow-lg backdrop-blur md:block">
-                                Tuesday snapshot · March 10, 2026
+                                Tuesday snapshot ï¿½ March 10, 2026
                             </div>
                         </div>
                     </header>
 
-                    <div className="relative flex flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+                    <div className="relative flex flex-1 flex-col gap-6 px-4 py-6 pb-16 sm:px-6 sm:pb-20 lg:px-8">
                         <section className="grid gap-6 xl:grid-cols-[1.35fr_0.65fr]">
                             <div className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl backdrop-blur-xl">
                                 <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -99,7 +100,7 @@ export default function Page() {
                                             Manage your operations with clarity and speed.
                                         </h2>
                                         <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
-                                            A cleaner workspace for HR, payroll, reporting, and admin actions — aligned with the modern visual language of your new login experience.
+                                            A cleaner workspace for HR, payroll, reporting, and admin actions ï¿½ aligned with the modern visual language of your new login experience.
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-3">

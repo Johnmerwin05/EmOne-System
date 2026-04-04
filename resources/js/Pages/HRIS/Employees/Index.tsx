@@ -334,9 +334,9 @@ export default function EmployeeIndex({ initialData = null }) {
                 ) : null}
 
                 <div className="px-5 pb-2">
-                    <Table className="text-left border-separate border-spacing-y-3">
+                    <Table className="text-left">
                         <TableHeader>
-                            <TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500">
+                            <TableRow className="border-slate-200/70 text-xs uppercase tracking-[0.24em] text-slate-500 hover:bg-transparent dark:border-white/10">
                                 <TableHead className="px-4 py-2 font-medium text-slate-500">
                                     Employee
                                 </TableHead>
@@ -359,7 +359,7 @@ export default function EmployeeIndex({ initialData = null }) {
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={6}
                                         className="px-4 py-12 text-sm text-center text-slate-400"
@@ -371,7 +371,7 @@ export default function EmployeeIndex({ initialData = null }) {
                                     </TableCell>
                                 </TableRow>
                             ) : employees.length === 0 ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={6}
                                         className="px-4 py-12 text-sm text-center text-slate-400"
@@ -383,10 +383,10 @@ export default function EmployeeIndex({ initialData = null }) {
                                 employees.map((employee) => (
                                     <TableRow
                                         key={employee.id}
-                                        className="border-transparent bg-slate-950/40 shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+                                        className="border-slate-200/70 dark:border-white/10"
                                     >
-                                        <TableCell className="px-4 py-4 align-top border border-r-0 rounded-l-3xl border-white/10">
-                                            <div className="font-medium text-white">
+                                        <TableCell className="px-4 py-4 align-top text-slate-950 dark:text-white">
+                                            <div className="font-medium">
                                                 {employee.full_name}
                                             </div>
                                             <div className="mt-1 text-sm text-slate-400">
@@ -404,8 +404,8 @@ export default function EmployeeIndex({ initialData = null }) {
                                                 </span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 align-top border border-x-0 border-white/10">
-                                            <div className="text-sm font-medium text-white">
+                                        <TableCell className="px-4 py-4 align-top text-slate-700 dark:text-slate-300">
+                                            <div className="text-sm font-medium text-slate-950 dark:text-white">
                                                 {employee.department}
                                             </div>
                                             <div className="mt-1 text-sm text-slate-400">
@@ -427,20 +427,20 @@ export default function EmployeeIndex({ initialData = null }) {
                                                 </span>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 align-top border border-x-0 border-white/10">
+                                        <TableCell className="px-4 py-4 align-top">
                                             <span
                                                 className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium capitalize ${employmentStatusTone(employee.employment_status)}`}
                                             >
                                                 {employee.employment_status}
                                             </span>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 text-sm align-top border border-x-0 border-white/10 text-slate-300">
+                                        <TableCell className="px-4 py-4 align-top text-sm text-slate-700 dark:text-slate-300">
                                             {employee.hire_date}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 text-sm align-top border border-x-0 border-white/10 text-slate-300">
+                                        <TableCell className="px-4 py-4 align-top text-sm text-slate-700 dark:text-slate-300">
                                             {formatCurrency(employee.salary)}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 align-top border border-l-0 rounded-r-3xl border-white/10">
+                                        <TableCell className="px-4 py-4 align-top">
                                             <div className="flex justify-end gap-2">
                                                 <Button
                                                     asChild

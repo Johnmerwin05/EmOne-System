@@ -137,8 +137,8 @@ export default function Page({ activity }) {
                             </div>
                         </header>
 
-                        <div className="flex flex-col flex-1 gap-6 p-4 overflow-y-auto app-scrollbar md:p-6">
-                            <div className="flex flex-col w-full gap-6 mx-auto max-w-7xl">
+                        <div className="app-scrollbar flex flex-1 flex-col overflow-y-auto p-4 pb-10 md:p-6 md:pb-12">
+                            <div className="app-page-stage mx-auto flex w-full max-w-7xl flex-col gap-6">
                                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                                     {summaryCards.map((item) => {
                                         const Icon = item.icon;

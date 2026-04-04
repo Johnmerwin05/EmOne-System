@@ -8,10 +8,14 @@ use App\Http\Controllers\Api\LeaveTypeController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\PortalApprovalController;
+use App\Http\Controllers\Api\PortalScheduleController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\ScheduleAssignmentController;
 use App\Http\Controllers\Api\SectionController;
 use App\Http\Controllers\Api\SystemSettingController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\HolidayController;
+use App\Http\Controllers\Api\WorkCalendarController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('guest');
@@ -26,10 +30,17 @@ Route::middleware(['web', 'auth'])
     ->group(function () {
         Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
         Route::get('portal/approvals', [PortalApprovalController::class, 'index'])->name('portal.approvals.index');
+        Route::get('portal/schedules', [PortalScheduleController::class, 'show'])->name('portal.schedules.show');
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
         Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
+        Route::get('work-calendars/{year}', [WorkCalendarController::class, 'show'])->name('work-calendars.show');
+        Route::put('work-calendars/{year}', [WorkCalendarController::class, 'update'])->name('work-calendars.update');
+        Route::post('work-calendars/{year}/holidays', [HolidayController::class, 'store'])->name('work-calendars.holidays.store');
+        Route::put('work-calendars/{year}/holidays/{holiday}', [HolidayController::class, 'update'])->name('work-calendars.holidays.update');
+        Route::delete('work-calendars/{year}/holidays/{holiday}', [HolidayController::class, 'destroy'])->name('work-calendars.holidays.destroy');
+        Route::apiResource('schedule-assignments', ScheduleAssignmentController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::apiResource('employees', EmployeeController::class);
         Route::post('leave-requests/{leaveRequest}/decision', [LeaveRequestController::class, 'decide'])->name('leave-requests.decision');
         Route::apiResource('leave-requests', LeaveRequestController::class)->parameters([

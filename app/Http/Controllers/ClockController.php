@@ -3,17 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceLog;
+use App\Support\AttendanceDay;
 use App\Support\RealtimePublisher;
 use App\Support\UserActivity;
+use App\Services\ScheduleAssignmentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ClockController extends Controller
 {
-    public function __construct(protected RealtimePublisher $realtimePublisher) {}
+    public function __construct(
+        protected RealtimePublisher $realtimePublisher,
+        protected ScheduleAssignmentService $scheduleAssignmentService,
+    ) {}
 
     public function status(Request $request): JsonResponse
     {
@@ -27,9 +33,15 @@ class ClockController extends Controller
     {
         $user = $request->user()->loadMissing('employee');
         $timezone = UserActivity::resolveTimezone($user);
-        $attendanceDate = CarbonImmutable::now($timezone)->toDateString();
+        $attendanceDay = AttendanceDay::forTimezone($timezone);
+        $attendanceDate = $attendanceDay->date();
 
-        DB::transaction(function () use ($user, $timezone, $attendanceDate) {
+        $this->scheduleAssignmentService->assertUserHasValidScheduleForDate(
+            $user,
+            CarbonImmutable::parse($attendanceDate),
+        );
+
+        DB::transaction(function () use ($user, $timezone, $attendanceDate, $attendanceDay) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
                 ->whereNull('clock_out_at')
@@ -38,12 +50,23 @@ class ClockController extends Controller
                 ->first();
 
             if ($activeLog !== null) {
+                if (! $attendanceDay->includesLog($activeLog)) {
+                    throw new HttpException(422, 'An unfinished attendance record from a previous business day is still open.');
+                }
+
                 throw new HttpException(422, 'You are already clocked in.');
             }
 
             $todayLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
-                ->where('attendance_date', $attendanceDate)
+                ->where(function (Builder $query) use ($attendanceDay, $attendanceDate) {
+                    $query
+                        ->whereDate('attendance_date', $attendanceDate)
+                        ->orWhereBetween('clock_in_at', [
+                            $attendanceDay->startUtc()->toDateTimeString(),
+                            $attendanceDay->endUtc()->toDateTimeString(),
+                        ]);
+                })
                 ->lockForUpdate()
                 ->latest('clock_in_at')
                 ->first();
@@ -81,8 +104,16 @@ class ClockController extends Controller
     public function clockOut(Request $request): JsonResponse
     {
         $user = $request->user()->loadMissing('employee');
+        $timezone = UserActivity::resolveTimezone($user);
+        $attendanceDay = AttendanceDay::forTimezone($timezone);
+        $warning = null;
 
-        DB::transaction(function () use ($user) {
+        $this->scheduleAssignmentService->assertUserHasValidScheduleForDate(
+            $user,
+            CarbonImmutable::parse($attendanceDay->date()),
+        );
+
+        DB::transaction(function () use ($user, $attendanceDay, & $warning) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
                 ->whereNull('clock_out_at')
@@ -92,6 +123,10 @@ class ClockController extends Controller
 
             if ($activeLog === null) {
                 throw new HttpException(422, 'You cannot clock out before clocking in.');
+            }
+
+            if (! $attendanceDay->includesLog($activeLog)) {
+                $warning = 'You do not have a clock-out record for yesterday.';
             }
 
             $clockInUtc = CarbonImmutable::parse($activeLog->clock_in_at, 'UTC');
@@ -114,6 +149,7 @@ class ClockController extends Controller
 
         return response()->json([
             'message' => 'Clocked out successfully.',
+            'warning' => $warning,
             'data' => $payload['clock'],
         ]);
     }

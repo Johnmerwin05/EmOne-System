@@ -2,11 +2,14 @@
 import { router } from "@inertiajs/react";
 import { ArrowLeft, LoaderCircle, Save } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-
 import { Button } from "@/Components/ui/button";
 import { DatePicker } from "@/Components/ui/date-picker";
 import { Input } from "@/Components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/Components/ui/radio-group";
+import {
+    RadioGroup,
+    RadioGroupItem,
+    RadioItem,
+} from "@/Components/ui/radio-group";
 import {
     Select,
     SelectContent,
@@ -806,23 +809,22 @@ export default function EmployeeFormPage({
                                             linked to this employee record.
                                         </p>
                                     </div>
-                                    <label className="inline-flex items-center gap-3 px-4 py-2 text-sm border rounded-2xl border-white/10 bg-white/5 text-slate-200">
-                                        <input
-                                            type="checkbox"
-                                            checked={form.create_account}
-                                            onChange={(event) =>
-                                                handleAccountToggle(
-                                                    event.target.checked,
-                                                )
-                                            }
-                                            className="w-4 h-4 rounded border-white/20 bg-slate-950/80 text-emerald-400"
-                                        />
+                                    <RadioItem
+                                        checked={form.create_account}
+                                        selectionRole="checkbox"
+                                        onSelect={() =>
+                                            handleAccountToggle(
+                                                !form.create_account,
+                                            )
+                                        }
+                                        className="px-4 py-2"
+                                    >
                                         <span>
                                             {isEdit && employee?.create_account
                                                 ? "Manage account"
                                                 : "Create account"}
                                         </span>
-                                    </label>
+                                    </RadioItem>
                                 </div>
                                 {form.create_account ? (
                                     <div className="grid gap-4 mt-5">
@@ -944,11 +946,11 @@ export default function EmployeeFormPage({
                                                     value="employee"
                                                     id="account-email-employee"
                                                 >
-                                                    <p className="font-medium text-slate-100">
+                                                    <p className="font-medium text-slate-950 dark:text-slate-100">
                                                         Use employee identity
                                                         email
                                                     </p>
-                                                    <p className="mt-1 text-xs text-slate-400">
+                                                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                                         Auto-fill from the Email
                                                         Address field above.
                                                     </p>
@@ -957,10 +959,10 @@ export default function EmployeeFormPage({
                                                     value="custom"
                                                     id="account-email-custom"
                                                 >
-                                                    <p className="font-medium text-slate-100">
+                                                    <p className="font-medium text-slate-950 dark:text-slate-100">
                                                         Use custom account email
                                                     </p>
-                                                    <p className="mt-1 text-xs text-slate-400">
+                                                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                                                         Set a different login
                                                         email for this account.
                                                     </p>
@@ -1143,7 +1145,7 @@ export default function EmployeeFormPage({
                             <Button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 h-11 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-400"
+                                className="px-6 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400"
                             >
                                 {submitting ? (
                                     <LoaderCircle className="w-4 h-4 animate-spin" />

@@ -17,6 +17,7 @@ export interface ClockWidgetState {
 
 interface ClockResponse {
     message: string;
+    warning?: string | null;
     data: ClockWidgetState;
 }
 

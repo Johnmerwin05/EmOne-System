@@ -14,6 +14,14 @@ class LeaveTypePageController extends Controller
         return Inertia::render('HRIS/Leaves/Index');
     }
 
+    public function create(): Response
+    {
+        return Inertia::render('HRIS/Leaves/Form', [
+            'mode' => 'create',
+            'leaveType' => null,
+        ]);
+    }
+
     public function edit(LeaveType $leaveType): Response
     {
         return Inertia::render('HRIS/Leaves/Form', [

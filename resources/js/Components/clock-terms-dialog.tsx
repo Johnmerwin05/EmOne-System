@@ -71,10 +71,10 @@ export function ClockTermsDialog({
             >
                 <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-br from-emerald-400/18 via-sky-400/10 to-transparent" />
 
-                <DialogHeader className="relative gap-3 border-b border-slate-200/70 px-6 pb-5 pt-6 text-left sm:px-7 dark:border-white/10">
+                <DialogHeader className="relative gap-3 px-6 pt-6 pb-5 text-left border-b border-slate-200/70 sm:px-7 dark:border-white/10">
                     <div className="flex items-start gap-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-600 dark:text-emerald-300">
-                            <ShieldCheck className="h-6 w-6" />
+                        <div className="flex items-center justify-center w-12 h-12 border rounded-2xl border-emerald-300/20 bg-emerald-400/10 text-emerald-600 dark:text-emerald-300">
+                            <ShieldCheck className="w-6 h-6" />
                         </div>
                         <div className="min-w-0 space-y-2">
                             <DialogTitle className="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">
@@ -87,10 +87,10 @@ export function ClockTermsDialog({
                     </div>
                 </DialogHeader>
 
-                <div className="relative space-y-5 px-6 py-6 sm:px-7">
+                <div className="relative px-6 py-6 space-y-5 sm:px-7">
                     <div className="rounded-3xl border border-slate-200/70 bg-slate-50/90 p-5 dark:border-white/10 dark:bg-white/[0.04]">
                         <div className="flex items-center gap-2 text-sm font-medium uppercase tracking-[0.22em] text-slate-600 dark:text-slate-300">
-                            <FileText className="h-4 w-4 text-sky-600 dark:text-sky-300" />
+                            <FileText className="w-4 h-4 text-sky-600 dark:text-sky-300" />
                             Terms and Conditions
                         </div>
                         <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -115,7 +115,7 @@ export function ClockTermsDialog({
                         <RadioGroupItem
                             id={acceptId}
                             value="accepted"
-                            className="rounded-3xl border-slate-200/70 bg-slate-50/90 px-4 py-4 dark:border-white/10 dark:bg-slate-900/70"
+                            className="px-4 py-4 rounded-3xl border-slate-200/70 bg-slate-50/90 dark:border-white/10 dark:bg-slate-900/70"
                         >
                             <div className="space-y-1">
                                 <p className="font-medium text-slate-950 dark:text-white">
@@ -130,13 +130,13 @@ export function ClockTermsDialog({
                     </RadioGroup>
                 </div>
 
-                <DialogFooter className="border-t border-slate-200/70 bg-slate-50/90 px-6 py-4 sm:px-7 dark:border-white/10 dark:bg-slate-950/80">
+                <DialogFooter className="px-6 py-4 border-t border-slate-200/70 bg-slate-50/90 sm:px-7 dark:border-white/10 dark:bg-slate-950/80">
                     <Button
                         type="button"
                         variant="ghost"
                         onClick={() => onOpenChange(false)}
                         disabled={busy}
-                        className="h-11 rounded-2xl border border-slate-200/70 bg-white/80 px-5 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white"
+                        className="px-5 text-white border h-11 rounded-2xl border-slate-300/70 bg-slate-800 hover:bg-slate-700 hover:text-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white"
                     >
                         Cancel
                     </Button>
@@ -147,12 +147,12 @@ export function ClockTermsDialog({
                         className={cn(
                             "h-11 rounded-2xl px-5 text-white",
                             mode === "clock-out"
-                                ? "bg-rose-500 hover:bg-rose-400 disabled:bg-rose-500/50"
+                                ? "bg-rose-500 text-white hover:bg-rose-400 disabled:bg-rose-500/50"
                                 : "bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-500/50",
                         )}
                     >
                         {busy ? (
-                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                            <LoaderCircle className="w-4 h-4 animate-spin" />
                         ) : null}
                         {content.buttonLabel}
                     </Button>

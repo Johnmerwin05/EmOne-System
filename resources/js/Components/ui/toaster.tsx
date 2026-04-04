@@ -1,5 +1,3 @@
-import "sileo/styles.css";
-
 import { Toaster as SileoToaster } from "sileo";
 import { Toaster as SonnerToaster } from "sonner";
 import { useTheme } from "@/hooks/use-theme";
@@ -9,14 +7,8 @@ export function Toaster() {
 
     return (
         <>
-            <SileoToaster
-                theme={theme}
-                position="top-center"
-                options={{
-                    duration: 4200,
-                    roundness: 16,
-                }}
-            />
+            <SileoToaster theme={theme} position="top-center" />
+
             <SonnerToaster
                 theme={theme}
                 position="bottom-right"

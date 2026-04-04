@@ -11,7 +11,7 @@ export function ThemeToggle() {
             type="button"
             variant="outline"
             onClick={toggleTheme}
-            className="h-10 rounded-2xl border-slate-300/70 bg-white/75 text-slate-700 shadow-sm hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="h-10 rounded-2xl border-slate-300/70 bg-slate-800 text-white shadow-sm hover:bg-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
         >
             {isDark ? (
                 <SunMedium className="h-4 w-4 text-amber-500" />

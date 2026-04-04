@@ -356,9 +356,9 @@ export default function PositionIndexPage() {
                 ) : null}
 
                 <div className="px-5 pb-2">
-                    <Table className="text-left border-separate border-spacing-y-3">
+                    <Table className="text-left">
                         <TableHeader>
-                            <TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500">
+                            <TableRow className="border-slate-200/70 text-xs uppercase tracking-[0.24em] text-slate-500 hover:bg-transparent dark:border-white/10">
                                 <TableHead className="px-4 py-2 font-medium text-slate-500">
                                     Position
                                 </TableHead>
@@ -381,7 +381,7 @@ export default function PositionIndexPage() {
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={6}
                                         className="px-4 py-16 text-center text-slate-400"
@@ -393,7 +393,7 @@ export default function PositionIndexPage() {
                                     </TableCell>
                                 </TableRow>
                             ) : positions.length === 0 ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={6}
                                         className="px-4 py-16 text-center text-slate-400"
@@ -405,28 +405,28 @@ export default function PositionIndexPage() {
                                 positions.map((position) => (
                                     <TableRow
                                         key={position.id}
-                                        className="overflow-hidden border-transparent"
+                                        className="border-slate-200/70 dark:border-white/10"
                                     >
-                                        <TableCell className="px-4 py-4 text-white border-l rounded-l-3xl border-y border-white/10 bg-slate-950/40">
+                                        <TableCell className="px-4 py-4 text-slate-950 dark:text-white">
                                             <div className="font-medium">
                                                 {position.position_name}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 border-y border-white/10 bg-slate-950/40 text-slate-300">
+                                        <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-300">
                                             {position.position_code}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 border-y border-white/10 bg-slate-950/40 text-slate-300">
+                                        <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-300">
                                             {position.department
                                                 ?.department_name ?? "—"}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 border-y border-white/10 bg-slate-950/40 text-slate-300">
+                                        <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-300">
                                             {position.section?.section_name ??
                                                 "—"}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 border-y border-white/10 bg-slate-950/40 text-slate-300">
+                                        <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-300">
                                             {position.employees_count ?? 0}
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 border-r rounded-r-3xl border-y border-white/10 bg-slate-950/40">
+                                        <TableCell className="px-4 py-4">
                                             <div className="flex justify-end gap-2">
                                                 <Link
                                                     href={`/hris/positions/${position.id}/edit`}

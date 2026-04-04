@@ -63,7 +63,8 @@ export const moduleConfigs: ModuleConfig[] = [
         matches: ["/portal", "/profile"],
         navigation: [
             { label: "Dashboard", href: "/portal", icon: LayoutDashboard },
-            { label: "DTR", href: "/portal/dtr", icon: Clock3 },
+            { label: "Attendance", href: "/portal/attendance", icon: Clock3 },
+            { label: "Schedule", href: "/portal/schedule", icon: CalendarDays },
             { label: "Payslips", href: "/portal/payslips", icon: Receipt },
             {
                 label: "Leave Requests",
@@ -93,6 +94,8 @@ export const moduleConfigs: ModuleConfig[] = [
         navigation: [
             { label: "Employees", href: "/hris/employees", icon: Users },
             { label: "Time keeping", href: "/hris/time-keeping", icon: Clock3 },
+            { label: "Calendar", href: "/hris/calendar", icon: CalendarDays },
+            { label: "Schedules", href: "/hris/schedules", icon: ClipboardList },
             { label: "Leave Types", href: "/hris/leaves", icon: CalendarDays },
             {
                 label: "Departments",

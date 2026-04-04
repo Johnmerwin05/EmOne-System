@@ -1,9 +1,9 @@
 // @ts-nocheck
 import * as React from "react";
 import { Head, Link, usePage } from "@inertiajs/react";
-import { ArrowRight, Compass, LayoutGrid, LogOut } from "lucide-react";
+import { ArrowRight, Compass, LayoutGrid } from "lucide-react";
 
-import { Avatar, AvatarFallback } from "@/Components/ui/avatar";
+import { NavUser, NotificationBell } from "@/Components/nav-user";
 import {
     getStoredModuleId,
     moduleConfigs,
@@ -13,18 +13,9 @@ import { cn } from "@/lib/utils";
 
 export default function HomeIndex() {
     const { props } = usePage();
-    const user = props.auth?.user;
     const [selectedModule, setSelectedModule] = React.useState(() =>
         getStoredModuleId(),
     );
-
-    const initials =
-        user?.name
-            ?.split(" ")
-            ?.map((part: string) => part[0])
-            ?.join("")
-            ?.slice(0, 2)
-            ?.toUpperCase() || "EM";
 
     return (
         <>
@@ -54,36 +45,14 @@ export default function HomeIndex() {
                             </div>
 
                             <div className="flex items-center gap-3">
-                                <div className="hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-2.5 md:flex">
-                                    <Avatar className="w-10 h-10 rounded-xl">
-                                        <AvatarFallback className="text-xs font-semibold rounded-xl bg-emerald-400/15 text-emerald-200">
-                                            {initials}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="text-sm font-semibold text-foreground">
-                                            {user?.name ?? "EmOne User"}
-                                        </p>
-                                        <p className="text-xs text-slate-400">
-                                            {user?.email ?? "user@emone.system"}
-                                        </p>
-                                    </div>
-                                </div>
-                                <Link
-                                    href={route("logout")}
-                                    method="post"
-                                    as="button"
-                                    className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-                                >
-                                    <LogOut className="w-4 h-4" />
-                                    Log out
-                                </Link>
+                                <NotificationBell />
+                                <NavUser />
                             </div>
                         </div>
                     </header>
 
                     <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
-                        <div className="flex flex-col w-full gap-8 mx-auto max-w-7xl">
+                        <div className="flex flex-col w-full gap-8 mx-auto app-page-stage max-w-7xl">
                             <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
                                 <div className="grid gap-8 xl:grid-cols-[1.1fr_0.9fr] xl:items-end">
                                     <div>

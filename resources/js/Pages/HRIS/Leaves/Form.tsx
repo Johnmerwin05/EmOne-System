@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { invalidateListCache } from "@/lib/list-cache";
+import { createLeaveType, updateLeaveType } from "@/services/leave-types";
 import {
     Select,
     SelectContent,
@@ -15,12 +16,11 @@ import {
 } from "@/Components/ui/select";
 import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell } from "@/Pages/HRIS/shared";
-import { updateLeaveType } from "@/services/leave-types";
 import type { LeaveType, LeaveTypeFormValues, LeaveTypePayload } from "@/types/leave-type";
 
 type LeaveTypeFormPageProps = {
-    mode: "edit";
-    leaveType: LeaveType;
+    mode: "create" | "edit";
+    leaveType: LeaveType | null;
 };
 
 const emptyForm: LeaveTypeFormValues = {
@@ -38,52 +38,24 @@ const emptyForm: LeaveTypeFormValues = {
 
 export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPageProps) {
     const isEdit = mode === "edit";
-    const [form, setForm] = useState<LeaveTypeFormValues>({
-        ...emptyForm,
-        leave_type_code: leaveType.leave_type_code,
-        leave_type_name: leaveType.leave_type_name,
-        description: leaveType.description || "",
-        default_allocation: leaveType.default_allocation !== null ? String(leaveType.default_allocation) : "",
-        allocation_type: leaveType.allocation_type,
-        accrual_rate: leaveType.accrual_rate !== null ? String(leaveType.accrual_rate) : "",
-        yearly_cap: leaveType.yearly_cap !== null ? String(leaveType.yearly_cap) : "",
-        accrual_start_policy: leaveType.accrual_start_policy,
-        reset_cycle: leaveType.reset_cycle,
-        carry_over_policy: leaveType.carry_over_policy || "none",
-    });
+    const [form, setForm] = useState<LeaveTypeFormValues>(() =>
+        buildLeaveTypeForm(leaveType),
+    );
     const [errors, setErrors] = useState<Record<string, string[]>>({});
     const [formError, setFormError] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
-        setForm({
-            ...emptyForm,
-            leave_type_code: leaveType.leave_type_code,
-            leave_type_name: leaveType.leave_type_name,
-            description: leaveType.description || "",
-            default_allocation:
-                leaveType.default_allocation !== null
-                    ? String(leaveType.default_allocation)
-                    : "",
-            allocation_type: leaveType.allocation_type,
-            accrual_rate:
-                leaveType.accrual_rate !== null
-                    ? String(leaveType.accrual_rate)
-                    : "",
-            yearly_cap:
-                leaveType.yearly_cap !== null
-                    ? String(leaveType.yearly_cap)
-                    : "",
-            accrual_start_policy: leaveType.accrual_start_policy,
-            reset_cycle: leaveType.reset_cycle,
-            carry_over_policy: leaveType.carry_over_policy || "none",
-        });
+        setForm(buildLeaveTypeForm(leaveType));
         setErrors({});
         setFormError("");
         setSubmitting(false);
     }, [leaveType, mode]);
 
-    const title = useMemo(() => (isEdit ? "Edit Leave Type" : "Leave Type"), [isEdit]);
+    const title = useMemo(
+        () => (isEdit ? "Edit Leave Type" : "Create Leave Type"),
+        [isEdit],
+    );
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -105,18 +77,28 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
         };
 
         try {
-            await toast.promise(updateLeaveType(leaveType.id, payload), {
+            await toast.promise(
+                isEdit && leaveType
+                    ? updateLeaveType(leaveType.id, payload)
+                    : createLeaveType(payload),
+                {
                 loading: {
-                    title: "Saving leave type",
-                    description: "Updating leave policies and configuration.",
+                    title: isEdit ? "Saving leave type" : "Creating leave type",
+                    description: isEdit
+                        ? "Updating leave policies and configuration."
+                        : "Adding a new leave type.",
                 },
                 success: {
-                    title: "Leave type updated",
-                    description: "The leave type changes were saved successfully.",
+                    title: isEdit ? "Leave type updated" : "Leave type created",
+                    description: isEdit
+                        ? "The leave type changes were saved successfully."
+                        : "The leave type was created successfully.",
                 },
                 error: {
                     title: "Save failed",
-                    description: "The leave type could not be updated.",
+                    description: isEdit
+                        ? "The leave type could not be updated."
+                        : "The leave type could not be created.",
                 },
             });
 
@@ -140,9 +122,13 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
     return (
         <ManagementWorkspaceShell
             title={title}
-            description="Configure accrual rules, reset behavior, and policy settings for this leave type."
+            description={
+                isEdit
+                    ? "Configure accrual rules, reset behavior, and policy settings for this leave type."
+                    : "Create a new leave type and configure the policy settings that drive employee leave balances."
+            }
             eyebrow="Leave type management"
-            breadcrumb={["HRIS", "Leave Types", "Edit"]}
+            breadcrumb={["HRIS", "Leave Types", isEdit ? "Edit" : "Create"]}
             contentClassName="py-4 md:py-6"
         >
             <form
@@ -154,7 +140,9 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
                         <div>
                             <h2 className="text-xl font-semibold text-white">{title}</h2>
                             <p className="mt-1 text-sm text-slate-400">
-                                Review the leave type details and update the policy engine values below.
+                                {isEdit
+                                    ? "Review the leave type details and update the policy engine values below."
+                                    : "Enter the leave type details and define the baseline policy engine values below."}
                             </p>
                         </div>
                         <Button
@@ -325,7 +313,9 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
                 <div className="sticky bottom-0 z-20 border-t border-white/10 bg-slate-950/85 px-5 py-4 backdrop-blur-xl md:px-6">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-sm text-slate-400">
-                            Save changes to update how employee leave balances are computed for this type.
+                            {isEdit
+                                ? "Save changes to update how employee leave balances are computed for this type."
+                                : "Create this leave type to make it available across leave balance and request flows."}
                         </p>
                         <div className="flex items-center gap-3">
                             <Button
@@ -342,7 +332,7 @@ export default function LeaveTypeFormPage({ mode, leaveType }: LeaveTypeFormPage
                                 className="h-11 rounded-2xl bg-emerald-500 px-6 text-white hover:bg-emerald-400"
                             >
                                 {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                                Save Changes
+                                {isEdit ? "Save Changes" : "Create Leave Type"}
                             </Button>
                         </div>
                     </div>
@@ -376,4 +366,31 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 function labelize(value: string): string {
     return value.replace(/_/g, " ").replace(/\b\w/g, (match) => match.toUpperCase());
+}
+
+function buildLeaveTypeForm(leaveType: LeaveType | null): LeaveTypeFormValues {
+    if (!leaveType) {
+        return { ...emptyForm };
+    }
+
+    return {
+        ...emptyForm,
+        leave_type_code: leaveType.leave_type_code,
+        leave_type_name: leaveType.leave_type_name,
+        description: leaveType.description || "",
+        default_allocation:
+            leaveType.default_allocation !== null
+                ? String(leaveType.default_allocation)
+                : "",
+        allocation_type: leaveType.allocation_type,
+        accrual_rate:
+            leaveType.accrual_rate !== null
+                ? String(leaveType.accrual_rate)
+                : "",
+        yearly_cap:
+            leaveType.yearly_cap !== null ? String(leaveType.yearly_cap) : "",
+        accrual_start_policy: leaveType.accrual_start_policy,
+        reset_cycle: leaveType.reset_cycle,
+        carry_over_policy: leaveType.carry_over_policy || "none",
+    };
 }

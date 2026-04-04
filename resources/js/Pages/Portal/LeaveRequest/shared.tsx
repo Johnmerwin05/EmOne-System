@@ -158,8 +158,8 @@ export function PrimaryLeaveCreateButton({
 }) {
     return (
         <Link href={href}>
-            <Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400">
-                <Plus className="w-4 h-4" />
+            <Button className="px-5 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400 hover:text-white">
+                <Plus className="w-4 h-4 text-white" />
                 {label}
             </Button>
         </Link>

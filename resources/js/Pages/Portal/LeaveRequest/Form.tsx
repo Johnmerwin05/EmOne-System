@@ -212,7 +212,7 @@ export default function PortalLeaveRequestFormPage({
             title={title}
             description="Your employee profile is used automatically when this request is submitted."
             breadcrumb={["Portal", "Leave Request", isEdit ? "Edit" : "Create"]}
-            contentClassName="py-4 md:py-6"
+            contentClassName="py-4 md:py-6 "
         >
             <form
                 onSubmit={submit}
@@ -231,7 +231,9 @@ export default function PortalLeaveRequestFormPage({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => router.visit("/portal/leave-request")}
+                            onClick={() =>
+                                router.visit("/portal/leave-request")
+                            }
                             className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                         >
                             <ArrowLeft className="w-4 h-4" />
@@ -425,7 +427,9 @@ export default function PortalLeaveRequestFormPage({
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => router.visit("/portal/leave-request")}
+                                onClick={() =>
+                                    router.visit("/portal/leave-request")
+                                }
                                 className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                             >
                                 Cancel
@@ -433,12 +437,12 @@ export default function PortalLeaveRequestFormPage({
                             <Button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-6 h-11 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-400"
+                                className="px-6 text-white h-11 rounded-2xl bg-emerald-500 hover:bg-emerald-400 hover:text-white"
                             >
                                 {submitting ? (
-                                    <LoaderCircle className="w-4 h-4 animate-spin" />
+                                    <LoaderCircle className="w-4 h-4 text-white animate-spin" />
                                 ) : (
-                                    <Save className="w-4 h-4" />
+                                    <Save className="w-4 h-4 text-white" />
                                 )}
                                 {submitting
                                     ? "Saving..."

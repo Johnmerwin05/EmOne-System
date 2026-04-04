@@ -257,11 +257,11 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                 />
             </section>
 
-            <SectionCard className="p-0">
+            <SectionCard className="flex flex-col p-0">
                 <div className="p-5 border-b border-white/10">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 className="text-xl font-semibold text-white">
+                            <h2 className="text-xl font-semibold text-foreground">
                                 My leave requests
                             </h2>
                             <p className="mt-1 text-sm text-slate-400">
@@ -337,9 +337,9 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                 ) : null}
 
                 <div className="px-5 pb-2">
-                    <Table className="text-left border-separate border-spacing-y-3">
+                    <Table className="text-left">
                         <TableHeader>
-                            <TableRow className="border-transparent text-xs uppercase tracking-[0.24em] text-slate-500">
+                            <TableRow className="border-slate-200/70 text-xs uppercase tracking-[0.24em] text-slate-500 hover:bg-transparent dark:border-white/10">
                                 <TableHead className="px-4 py-2 font-medium text-slate-500">
                                     Type
                                 </TableHead>
@@ -359,7 +359,7 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={5}
                                         className="px-4 py-12 text-sm text-center text-slate-400"
@@ -371,7 +371,7 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                     </TableCell>
                                 </TableRow>
                             ) : leaveRequests.length === 0 ? (
-                                <TableRow className="border-transparent">
+                                <TableRow className="border-slate-200/70 dark:border-white/10">
                                     <TableCell
                                         colSpan={5}
                                         className="px-4 py-12 text-sm text-center text-slate-400"
@@ -383,10 +383,10 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                 leaveRequests.map((leaveRequest) => (
                                     <TableRow
                                         key={leaveRequest.id}
-                                        className="border-transparent bg-slate-950/40 shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+                                        className="border-slate-200/70 dark:border-white/10"
                                     >
-                                        <TableCell className="px-4 py-4 align-top border border-r-0 rounded-l-3xl border-white/10">
-                                            <div className="font-medium text-white">
+                                        <TableCell className="px-4 py-4 align-top text-slate-950 dark:text-white">
+                                            <div className="font-medium">
                                                 {leaveRequest.leave_type}
                                             </div>
                                             <div className="mt-1 text-sm text-slate-400">
@@ -395,7 +395,7 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                                     "No code"}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 text-sm align-top border border-x-0 border-white/10 text-slate-300">
+                                        <TableCell className="px-4 py-4 text-sm align-top text-slate-700 dark:text-slate-300">
                                             <div>
                                                 {leaveRequest.start_date} to{" "}
                                                 {leaveRequest.end_date}
@@ -409,12 +409,12 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                                     : ""}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 text-sm align-top border border-x-0 border-white/10 text-slate-300">
-                                            <div className="p-3 border rounded-2xl border-white/10 bg-white/5">
+                                        <TableCell className="px-4 py-4 text-sm align-top text-slate-700 dark:text-slate-300">
+                                            <div className="max-w-xl">
                                                 {leaveRequest.reason}
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 align-top border border-x-0 border-white/10">
+                                        <TableCell className="px-4 py-4 align-top">
                                             <span
                                                 className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${leaveStatusTone(leaveRequest.status)}`}
                                             >
@@ -436,7 +436,7 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                                 </div>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="px-4 py-4 align-top border border-l-0 rounded-r-3xl border-white/10">
+                                        <TableCell className="px-4 py-4 align-top">
                                             <div className="flex justify-end gap-2">
                                                 {leaveRequest.actions
                                                     .can_edit ? (

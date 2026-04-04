@@ -71,7 +71,7 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
 
         try {
             setBusy(true);
-            const response = await toast.promise<{ message: string; data: ClockWidgetState }>(
+            const response = await toast.promise<{ message: string; warning?: string | null; data: ClockWidgetState }>(
                 clock?.can_clock_out ? clockOut() : clockIn(),
                 {
                     loading: {
@@ -94,6 +94,11 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
                 },
             );
             setClock(response.data);
+            if (response.warning) {
+                toast.warning("Attendance warning", {
+                    description: response.warning,
+                });
+            }
             setTermsOpen(false);
         } catch {
         } finally {
@@ -137,7 +142,7 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
                             ? "h-10 rounded-2xl bg-rose-500 text-white hover:bg-rose-400 disabled:bg-rose-500/60"
                             : clock.can_clock_in
                               ? "h-10 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-400"
-                              : "h-10 rounded-2xl bg-slate-300 text-slate-700 hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-200 dark:hover:bg-slate-600"
+                              : "h-10 rounded-2xl bg-slate-600 text-white hover:bg-slate-600 dark:bg-slate-600 dark:text-white dark:hover:bg-slate-600"
                     }
                 >
                     {busy ? (
