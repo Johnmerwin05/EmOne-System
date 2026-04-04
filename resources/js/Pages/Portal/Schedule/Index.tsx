@@ -10,6 +10,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/Components/ui/card";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { YearCalendarGrid } from "@/Components/year-calendar-grid";
 import { PortalLeaveWorkspaceShell } from "@/Pages/Portal/LeaveRequest/shared";
 import { fetchPortalSchedule } from "@/services/calendar-management";
@@ -39,6 +40,10 @@ export default function PortalScheduleIndex({ initialYear }) {
             setLoading(false);
         }
     }
+
+    useDataMutationRefresh(["portal-schedule", "work-calendar"], () => {
+        void loadSchedule(year);
+    });
 
     return (
         <PortalLeaveWorkspaceShell

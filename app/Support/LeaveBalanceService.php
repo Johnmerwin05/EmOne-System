@@ -7,6 +7,7 @@ use App\Models\EmployeeLeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -53,10 +54,20 @@ class LeaveBalanceService
     public function syncEmployeeBalances(Employee $employee, ?CarbonImmutable $asOf = null): array
     {
         $asOf = ($asOf ?? CarbonImmutable::now())->startOfDay();
-        $leaveTypes = LeaveType::query()->orderBy('leave_type_name')->get();
+        $leaveTypes = LeaveType::query()
+            ->orderBy('leave_type_name')
+            ->get();
+        $approvedRequests = $this->approvedRequestsByLeaveType($employee, $leaveTypes, $asOf);
 
         $items = $leaveTypes
-            ->map(fn (LeaveType $leaveType) => $this->persistBalanceSnapshot($employee, $leaveType, $asOf))
+            ->map(
+                fn (LeaveType $leaveType) => $this->persistBalanceSnapshot(
+                    $employee,
+                    $leaveType,
+                    $asOf,
+                    $approvedRequests->get($leaveType->id, collect()),
+                )
+            )
             ->values()
             ->all();
 
@@ -106,9 +117,14 @@ class LeaveBalanceService
         return sprintf('leave_balance_summary:%d:%s', $employee->id, $asOf->toDateString());
     }
 
-    protected function persistBalanceSnapshot(Employee $employee, LeaveType $leaveType, CarbonImmutable $asOf): array
+    protected function persistBalanceSnapshot(
+        Employee $employee,
+        LeaveType $leaveType,
+        CarbonImmutable $asOf,
+        Collection $approvedRequests = new Collection()
+    ): array
     {
-        $snapshot = $this->calculateSnapshot($employee, $leaveType, $asOf);
+        $snapshot = $this->calculateSnapshot($employee, $leaveType, $asOf, $approvedRequests);
         $balance = EmployeeLeaveBalance::query()->updateOrCreate(
             [
                 'employee_id' => $employee->id,
@@ -128,7 +144,12 @@ class LeaveBalanceService
         ];
     }
 
-    protected function calculateSnapshot(Employee $employee, LeaveType $leaveType, CarbonImmutable $asOf): array
+    protected function calculateSnapshot(
+        Employee $employee,
+        LeaveType $leaveType,
+        CarbonImmutable $asOf,
+        Collection $approvedRequests = new Collection()
+    ): array
     {
         $eligibilityStart = $this->eligibilityStart($employee, $leaveType);
 
@@ -151,10 +172,10 @@ class LeaveBalanceService
             ? $this->earnedAcrossCycles($leaveType, $eligibilityStart, $asOf)
             : $this->earnedWithinWindow($leaveType, $cycleStart, $asOf);
         $used = $this->approvedDaysWithinWindow(
-            $employee,
             $leaveType,
             $leaveType->carry_over_policy === 'full' ? $eligibilityStart : $cycleStart,
             $asOf,
+            $approvedRequests,
         );
 
         return [
@@ -247,37 +268,92 @@ class LeaveBalanceService
             return 0.0;
         }
 
-        $months = (int) $windowStart->diffInMonths($asOf);
-
-        if ((int) $windowStart->day === 1) {
-            $months += 1;
-        }
+        $months = (int) $windowStart->startOfMonth()->diffInMonths($asOf->startOfMonth());
 
         return max(0, $months) * $rate;
     }
 
-    protected function approvedDaysWithinWindow(Employee $employee, LeaveType $leaveType, CarbonImmutable $from, CarbonImmutable $to): float
+    protected function approvedDaysWithinWindow(
+        LeaveType $leaveType,
+        CarbonImmutable $from,
+        CarbonImmutable $to,
+        Collection $approvedRequests
+    ): float
     {
-        $approvedRequests = LeaveRequest::query()
-            ->where('employee_id', $employee->id)
-            ->where('leave_type_id', $leaveType->id)
-            ->where('status', 'Approved')
-            ->get(['start_date', 'approved_at', 'number_of_days']);
-
         return round(
             $approvedRequests
-                ->filter(function (LeaveRequest $leaveRequest) use ($from, $to) {
-                    $effectiveDate = $leaveRequest->approved_at
-                        ? CarbonImmutable::parse($leaveRequest->approved_at)->startOfDay()
-                        : CarbonImmutable::parse($leaveRequest->start_date)->startOfDay();
+                ->filter(function (array $leaveRequest) use ($from, $to) {
+                    $effectiveDate = $leaveRequest['effective_date'];
 
                     return $effectiveDate->betweenIncluded($from, $to);
                 })
                 ->sum(
-                    fn (LeaveRequest $leaveRequest) => $this->deductionAmount($leaveType, (float) $leaveRequest->number_of_days)
+                    fn (array $leaveRequest) => $this->deductionAmount($leaveType, (float) $leaveRequest['number_of_days'])
                 ),
             2,
         );
+    }
+
+    protected function approvedRequestsByLeaveType(
+        Employee $employee,
+        EloquentCollection $leaveTypes,
+        CarbonImmutable $asOf
+    ): Collection {
+        $windowStarts = $leaveTypes
+            ->map(function (LeaveType $leaveType) use ($employee, $asOf) {
+                $eligibilityStart = $this->eligibilityStart($employee, $leaveType);
+
+                if (! $eligibilityStart || $asOf->lt($eligibilityStart)) {
+                    return null;
+                }
+
+                return $leaveType->carry_over_policy === 'full'
+                    ? $eligibilityStart
+                    : $this->cycleStart($eligibilityStart, $asOf, $leaveType);
+            })
+            ->filter();
+
+        $earliestWindowStart = $windowStarts->min();
+
+        if (! $earliestWindowStart instanceof CarbonImmutable) {
+            return collect();
+        }
+
+        return LeaveRequest::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', 'Approved')
+            ->where(function ($query) use ($earliestWindowStart, $asOf) {
+                $query
+                    ->whereBetween('approved_at', [
+                        $earliestWindowStart->toDateTimeString(),
+                        $asOf->endOfDay()->toDateTimeString(),
+                    ])
+                    ->orWhere(function ($fallbackQuery) use ($earliestWindowStart, $asOf) {
+                        $fallbackQuery
+                            ->whereNull('approved_at')
+                            ->whereBetween('start_date', [
+                                $earliestWindowStart->toDateString(),
+                                $asOf->toDateString(),
+                            ]);
+                    });
+            })
+            ->get([
+                'leave_type_id',
+                'start_date',
+                'approved_at',
+                'number_of_days',
+            ])
+            ->map(function (LeaveRequest $leaveRequest) {
+                return [
+                    'leave_type_id' => (int) $leaveRequest->leave_type_id,
+                    'effective_date' => ($leaveRequest->approved_at
+                        ? CarbonImmutable::parse($leaveRequest->approved_at)
+                        : CarbonImmutable::parse($leaveRequest->start_date))
+                        ->startOfDay(),
+                    'number_of_days' => (float) $leaveRequest->number_of_days,
+                ];
+            })
+            ->groupBy('leave_type_id');
     }
 
     protected function lastAccrualDate(LeaveType $leaveType, CarbonImmutable $cycleStart, CarbonImmutable $asOf): ?CarbonImmutable

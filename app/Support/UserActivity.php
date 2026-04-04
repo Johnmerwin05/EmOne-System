@@ -48,7 +48,10 @@ class UserActivity
             self::dashboardCacheKey($user),
             now()->addSeconds(15),
             function () use ($user) {
-                $user->loadMissing('employee', 'roles');
+                $user->loadMissing([
+                    'employee:id,employee_code,first_name,middle_name,last_name,department,section,position,employment_status,hire_date,standard_timezone',
+                    'roles:id,name',
+                ]);
                 $leaveBalances = $user->employee
                     ? app(LeaveBalanceService::class)->summaryForEmployee($user->employee)
                     : ['vacation_leave_balance' => 0.0, 'sick_leave_balance' => 0.0];
@@ -62,6 +65,14 @@ class UserActivity
 
                 $recentLogs = AttendanceLog::query()
                     ->where('user_id', $user->id)
+                    ->select([
+                        'id',
+                        'attendance_date',
+                        'timezone',
+                        'clock_in_at',
+                        'clock_out_at',
+                        'worked_minutes',
+                    ])
                     ->latest('clock_in_at')
                     ->limit(10)
                     ->get();

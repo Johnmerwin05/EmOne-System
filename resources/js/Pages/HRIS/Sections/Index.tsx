@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import {
@@ -124,6 +125,10 @@ export default function SectionIndexPage() {
             ),
         [sections],
     );
+
+    useDataMutationRefresh(["sections"], () => {
+        void loadSections(meta.current_page);
+    });
 
     const confirmDelete = async () => {
         if (!deleting) {

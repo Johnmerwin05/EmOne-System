@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -104,6 +105,10 @@ export default function RoleIndexPage() {
         () => roles.reduce((count, role) => count + (role.users_count ?? 0), 0),
         [roles],
     );
+
+    useDataMutationRefresh(["roles"], () => {
+        void loadRoles(meta.current_page);
+    });
 
     const confirmDelete = async () => {
         if (!deleting) {

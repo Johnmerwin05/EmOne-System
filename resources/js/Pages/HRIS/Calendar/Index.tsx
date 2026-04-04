@@ -27,6 +27,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { YearCalendarGrid } from "@/Components/year-calendar-grid";
 import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
@@ -97,6 +98,10 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
             setCalendarLoading(false);
         }
     }
+
+    useDataMutationRefresh(["work-calendar"], () => {
+        void loadCalendar();
+    });
 
     function openHolidayDialogForDay(day) {
         if (!permissions.can_manage_calendar) return;

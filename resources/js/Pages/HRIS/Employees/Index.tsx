@@ -11,10 +11,18 @@ import {
     TriangleAlert,
     Users2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+    startTransition,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { toast } from "@/lib/toast";
 import {
     Pagination,
@@ -89,6 +97,22 @@ export default function EmployeeIndex({ initialData = null }) {
     );
     const [error, setError] = useState("");
     const [hasHydratedInitialData, setHasHydratedInitialData] = useState(Boolean(initialData));
+    const deferredFilters = useDeferredValue(filters);
+    const requestSequenceRef = useRef(0);
+
+    useEffect(() => {
+        if (!initialData) {
+            return;
+        }
+
+        const cacheKey = buildEmployeeListCacheKey({
+            ...initialData.filters,
+            page: initialData.meta.current_page,
+            per_page: initialData.meta.per_page,
+        });
+
+        setCachedEmployeeList(cacheKey, initialData);
+    }, [initialData]);
 
     useEffect(() => {
         if (hasHydratedInitialData) {
@@ -102,29 +126,38 @@ export default function EmployeeIndex({ initialData = null }) {
 
         return () => window.clearTimeout(timeout);
     }, [
-        filters.search,
-        filters.department,
-        filters.section,
+        deferredFilters.search,
+        deferredFilters.department,
+        deferredFilters.section,
         meta.current_page,
         hasHydratedInitialData,
     ]);
 
-    const loadEmployees = async (targetPage = 1) => {
+    const loadEmployees = async (
+        targetPage = 1,
+        requestOptions?: { force?: boolean },
+    ) => {
         const params: EmployeeListParams = {
-            ...filters,
+            ...deferredFilters,
             page: targetPage,
             per_page: 10,
         };
         const cacheKey = buildEmployeeListCacheKey(params);
-        const cached = getCachedEmployeeList(cacheKey);
+        const cached = requestOptions?.force
+            ? null
+            : getCachedEmployeeList(cacheKey);
 
         if (cached) {
-            setEmployees(cached.data);
-            setMeta(cached.meta);
-            setOptions(cached.options);
+            startTransition(() => {
+                setEmployees(cached.data);
+                setMeta(cached.meta);
+                setOptions(cached.options);
+            });
             setLoading(false);
             return;
         }
+
+        const requestSequence = ++requestSequenceRef.current;
 
         try {
             setLoading(true);
@@ -132,14 +165,26 @@ export default function EmployeeIndex({ initialData = null }) {
 
             const response = await fetchEmployeesRequest(params);
 
-            setEmployees(response.data);
-            setMeta(response.meta);
-            setOptions(response.options);
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
+            startTransition(() => {
+                setEmployees(response.data);
+                setMeta(response.meta);
+                setOptions(response.options);
+            });
             setCachedEmployeeList(cacheKey, response);
         } catch {
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
             setError("Unable to load employees right now.");
         } finally {
-            setLoading(false);
+            if (requestSequence === requestSequenceRef.current) {
+                setLoading(false);
+            }
         }
     };
 
@@ -201,6 +246,10 @@ export default function EmployeeIndex({ initialData = null }) {
         () => buildPagination(meta.current_page, meta.last_page),
         [meta.current_page, meta.last_page],
     );
+
+    useDataMutationRefresh(["employees"], () => {
+        void loadEmployees(meta.current_page, { force: true });
+    });
 
     return (
         <EmployeeWorkspaceShell
@@ -275,7 +324,9 @@ export default function EmployeeIndex({ initialData = null }) {
                                 variant="outline"
                                 onClick={() => {
                                     invalidateEmployeeListCache();
-                                    void loadEmployees(meta.current_page);
+                                    void loadEmployees(meta.current_page, {
+                                        force: true,
+                                    });
                                 }}
                                 className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                             >

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { toast } from "@/lib/toast";
 import { Input } from "@/Components/ui/input";
 import {
@@ -118,6 +119,10 @@ export default function DepartmentIndexPage() {
         () => buildPagination(meta.current_page, meta.last_page),
         [meta.current_page, meta.last_page],
     );
+
+    useDataMutationRefresh(["departments"], () => {
+        void loadDepartments(meta.current_page);
+    });
 
     const confirmDelete = async () => {
         if (!deleting) {

@@ -9,10 +9,19 @@ import {
     TriangleAlert,
     XCircle,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    startTransition,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import {
     Pagination,
     PaginationContent,
@@ -30,6 +39,12 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import {
+    buildListCacheKey,
+    getCachedList,
+    invalidateListCache,
+    setCachedList,
+} from "@/lib/list-cache";
 import { buildPagination } from "@/lib/pagination";
 import { useUserRealtime } from "@/lib/realtime";
 import { toast } from "@/lib/toast";
@@ -127,6 +142,23 @@ export default function PortalApprovalsIndex({ initialData = null }) {
     const [hasHydratedInitialData, setHasHydratedInitialData] = useState(
         Boolean(initialData),
     );
+    const deferredFilters = useDeferredValue(filters);
+    const requestSequenceRef = useRef(0);
+
+    useEffect(() => {
+        if (!initialData) {
+            return;
+        }
+
+        const cacheKey = buildListCacheKey("portal-approvals", {
+            ...initialData.filters,
+            page: initialData.meta.current_page,
+            per_page: initialData.meta.per_page,
+        });
+
+        setCachedList(cacheKey, initialData, 30 * 1000);
+    }, [initialData]);
+
     useEffect(() => {
         if (hasHydratedInitialData) {
             setHasHydratedInitialData(false);
@@ -139,9 +171,9 @@ export default function PortalApprovalsIndex({ initialData = null }) {
 
         return () => window.clearTimeout(timeout);
     }, [
-        filters.search,
-        filters.status,
-        filters.request_type,
+        deferredFilters.search,
+        deferredFilters.status,
+        deferredFilters.request_type,
         meta.current_page,
         hasHydratedInitialData,
     ]);
@@ -152,6 +184,10 @@ export default function PortalApprovalsIndex({ initialData = null }) {
         }
 
         const interval = window.setInterval(() => {
+            if (document.visibilityState !== "visible") {
+                return;
+            }
+
             void loadApprovals(meta.current_page, { silent: true });
         }, responseState.polling.interval_ms);
 
@@ -180,13 +216,36 @@ export default function PortalApprovalsIndex({ initialData = null }) {
 
     const loadApprovals = async (
         targetPage = 1,
-        options?: { silent?: boolean },
+        options?: { silent?: boolean; force?: boolean },
     ) => {
         const params: PortalApprovalListParams = {
-            ...filters,
+            ...deferredFilters,
             page: targetPage,
             per_page: 10,
         };
+        const cacheKey = buildListCacheKey("portal-approvals", params);
+        const cached = options?.force
+            ? null
+            : getCachedList<PortalApprovalCollectionResponse>(cacheKey);
+
+        if (cached) {
+            startTransition(() => {
+                setItems(cached.data);
+                setMeta(cached.meta);
+                setResponseState({
+                    summary: cached.summary,
+                    permissions: cached.permissions,
+                    options: cached.options,
+                    sources: cached.sources,
+                    polling: cached.polling,
+                });
+            });
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
+
+        const requestSequence = ++requestSequenceRef.current;
 
         try {
             setError("");
@@ -197,20 +256,33 @@ export default function PortalApprovalsIndex({ initialData = null }) {
             }
 
             const response = await fetchPortalApprovals(params);
-            setItems(response.data);
-            setMeta(response.meta);
-            setResponseState({
-                summary: response.summary,
-                permissions: response.permissions,
-                options: response.options,
-                sources: response.sources,
-                polling: response.polling,
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
+            startTransition(() => {
+                setItems(response.data);
+                setMeta(response.meta);
+                setResponseState({
+                    summary: response.summary,
+                    permissions: response.permissions,
+                    options: response.options,
+                    sources: response.sources,
+                    polling: response.polling,
+                });
             });
+            setCachedList(cacheKey, response, 30 * 1000);
         } catch {
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
             setError("Unable to load approval requests right now.");
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (requestSequence === requestSequenceRef.current) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
     };
 
@@ -297,6 +369,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                     },
                 },
             );
+            invalidateListCache("portal-approvals");
             setDecisionItem(null);
             await loadApprovals(meta.current_page, { silent: true });
         } catch (error) {
@@ -314,6 +387,13 @@ export default function PortalApprovalsIndex({ initialData = null }) {
 
         return "Leave requests are live now. Overtime requests will appear here once the OT workflow is connected.";
     }, [responseState.sources.overtime_enabled]);
+
+    useDataMutationRefresh(["portal-approvals"], () => {
+        void loadApprovals(meta.current_page, {
+            silent: true,
+            force: true,
+        });
+    });
 
     return (
         <ApprovalWorkspaceShell
@@ -363,6 +443,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                             onClick={() =>
                                 void loadApprovals(meta.current_page, {
                                     silent: true,
+                                    force: true,
                                 })
                             }
                             className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"

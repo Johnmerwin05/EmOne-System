@@ -20,6 +20,7 @@ import { DatePicker } from "@/Components/ui/date-picker";
 import { Input } from "@/Components/ui/input";
 import { RadioItem } from "@/Components/ui/radio-group";
 import { TimePicker } from "@/Components/ui/time-picker";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { toast } from "@/lib/toast";
 import { ManagementWorkspaceShell, SectionCard } from "@/Pages/HRIS/shared";
 import {
@@ -116,6 +117,10 @@ export default function HrisSchedulesIndex({ initialYear, permissions }) {
             setLoading(false);
         }
     }
+
+    useDataMutationRefresh(["schedule-assignments"], () => {
+        void loadAssignments();
+    });
 
     function resetAssignmentForm() {
         setAssignmentEditId(null);

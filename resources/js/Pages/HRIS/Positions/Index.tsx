@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -134,6 +135,10 @@ export default function PositionIndexPage() {
             ),
         [positions],
     );
+
+    useDataMutationRefresh(["positions"], () => {
+        void loadPositions(meta.current_page);
+    });
 
     const confirmDelete = async () => {
         if (!deleting) {

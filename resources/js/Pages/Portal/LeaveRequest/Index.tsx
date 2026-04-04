@@ -7,10 +7,19 @@ import {
     Trash2,
     TriangleAlert,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    startTransition,
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import {
     Pagination,
     PaginationContent,
@@ -30,6 +39,12 @@ import {
 } from "@/Components/ui/table";
 import { buildPagination } from "@/lib/pagination";
 import { useUserRealtime } from "@/lib/realtime";
+import {
+    buildListCacheKey,
+    getCachedList,
+    invalidateListCache,
+    setCachedList,
+} from "@/lib/list-cache";
 import { toast } from "@/lib/toast";
 import {
     deleteLeaveRequest,
@@ -91,6 +106,22 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
     const [hasHydratedInitialData, setHasHydratedInitialData] = useState(
         Boolean(initialData),
     );
+    const deferredFilters = useDeferredValue(filters);
+    const requestSequenceRef = useRef(0);
+
+    useEffect(() => {
+        if (!initialData) {
+            return;
+        }
+
+        const cacheKey = buildListCacheKey("portal-leave-requests", {
+            ...initialData.filters,
+            page: initialData.meta.current_page,
+            per_page: initialData.meta.per_page,
+        });
+
+        setCachedList(cacheKey, initialData, 30 * 1000);
+    }, [initialData]);
 
     useEffect(() => {
         if (hasHydratedInitialData) {
@@ -104,9 +135,9 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
 
         return () => window.clearTimeout(timeout);
     }, [
-        filters.search,
-        filters.status,
-        filters.leave_type_id,
+        deferredFilters.search,
+        deferredFilters.status,
+        deferredFilters.leave_type_id,
         meta.current_page,
         hasHydratedInitialData,
     ]);
@@ -117,6 +148,10 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
         }
 
         const interval = window.setInterval(() => {
+            if (document.visibilityState !== "visible") {
+                return;
+            }
+
             void loadLeaveRequests(meta.current_page, { silent: true });
         }, 45000);
 
@@ -164,13 +199,32 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
 
     const loadLeaveRequests = async (
         targetPage = 1,
-        options?: { silent?: boolean },
+        options?: { silent?: boolean; force?: boolean },
     ) => {
         const params: LeaveRequestListParams = {
-            ...filters,
+            ...deferredFilters,
             page: targetPage,
             per_page: 10,
         };
+        const cacheKey = buildListCacheKey("portal-leave-requests", params);
+        const cached = options?.force
+            ? null
+            : getCachedList(cacheKey);
+
+        if (cached) {
+            startTransition(() => {
+                setLeaveRequests(cached.data);
+                setMeta(cached.meta);
+                setOptions(cached.options);
+                setEmployee(cached.employee);
+                setApprovalQueue(cached.approval_queue || []);
+            });
+            setLoading(false);
+            setRefreshing(false);
+            return;
+        }
+
+        const requestSequence = ++requestSequenceRef.current;
 
         try {
             if (options?.silent) {
@@ -181,16 +235,30 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
             setError("");
 
             const response = await fetchLeaveRequests(params);
-            setLeaveRequests(response.data);
-            setMeta(response.meta);
-            setOptions(response.options);
-            setEmployee(response.employee);
-            setApprovalQueue(response.approval_queue || []);
+
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
+            startTransition(() => {
+                setLeaveRequests(response.data);
+                setMeta(response.meta);
+                setOptions(response.options);
+                setEmployee(response.employee);
+                setApprovalQueue(response.approval_queue || []);
+            });
+            setCachedList(cacheKey, response, 30 * 1000);
         } catch {
+            if (requestSequence !== requestSequenceRef.current) {
+                return;
+            }
+
             setError("Unable to load your leave requests right now.");
         } finally {
-            setLoading(false);
-            setRefreshing(false);
+            if (requestSequence === requestSequenceRef.current) {
+                setLoading(false);
+                setRefreshing(false);
+            }
         }
     };
 
@@ -213,6 +281,7 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                     description: "The leave request could not be removed.",
                 },
             });
+            invalidateListCache("portal-leave-requests");
             setDeletingItem(null);
             await loadLeaveRequests(meta.current_page);
         } catch {
@@ -233,6 +302,13 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
         }),
         [leaveRequests],
     );
+
+    useDataMutationRefresh(["portal-leave-requests"], () => {
+        void loadLeaveRequests(meta.current_page, {
+            silent: true,
+            force: true,
+        });
+    });
 
     return (
         <PortalLeaveWorkspaceShell
@@ -278,7 +354,9 @@ export default function PortalLeaveRequestIndex({ initialData = null }) {
                                 type="button"
                                 variant="outline"
                                 onClick={() =>
-                                    void loadLeaveRequests(meta.current_page)
+                                    void loadLeaveRequests(meta.current_page, {
+                                        force: true,
+                                    })
                                 }
                                 className="h-11 rounded-2xl border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white"
                             >

@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -141,6 +142,10 @@ export default function LeaveTypeIndex() {
         }),
         [leaveTypes],
     );
+
+    useDataMutationRefresh(["leave-types"], () => {
+        void loadLeaveTypes(meta.current_page);
+    });
 
     return (
         <ManagementWorkspaceShell

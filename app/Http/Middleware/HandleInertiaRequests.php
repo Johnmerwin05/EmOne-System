@@ -17,21 +17,13 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
-        $systemSettings = SystemSetting::current();
-
         return [
             ...parent::share($request),
             'auth' => [
                 'user' => fn () => $this->shareUser($request),
             ],
-            'systemSettings' => [
-                'timezone' => $systemSettings->timezone,
-                'company_name' => $systemSettings->company_name,
-                'company_address' => $systemSettings->company_address,
-                'company_email' => $systemSettings->company_email,
-                'company_phone' => $systemSettings->company_phone,
-            ],
-            'realtime' => $request->user()
+            'systemSettings' => fn () => $this->shareSystemSettings(),
+            'realtime' => fn () => $request->user()
                 ? [
                     'user_channel' => 'users.'.$request->user()->id,
                 ]
@@ -41,7 +33,10 @@ class HandleInertiaRequests extends Middleware
 
     protected function shareUser(Request $request): ?array
     {
-        $user = $request->user()?->loadMissing('employee', 'roles');
+        $user = $request->user()?->loadMissing([
+            'employee:id,employee_code,department,section,position',
+            'roles:id,name',
+        ]);
 
         if (! $user) {
             return null;
@@ -64,6 +59,19 @@ class HandleInertiaRequests extends Middleware
                 'id' => $role->id,
                 'name' => $role->name,
             ])->values()->all(),
+        ];
+    }
+
+    protected function shareSystemSettings(): array
+    {
+        $systemSettings = SystemSetting::current();
+
+        return [
+            'timezone' => $systemSettings->timezone,
+            'company_name' => $systemSettings->company_name,
+            'company_address' => $systemSettings->company_address,
+            'company_email' => $systemSettings->company_email,
+            'company_phone' => $systemSettings->company_phone,
         ];
     }
 }

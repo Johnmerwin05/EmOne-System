@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
+import { useDataMutationRefresh } from "@/lib/data-sync";
 import { Input } from "@/Components/ui/input";
 import {
     Pagination,
@@ -110,6 +111,10 @@ export default function UserIndexPage() {
         [users],
     );
 
+    useDataMutationRefresh(["users"], () => {
+        void loadUsers(meta.current_page);
+    });
+
     const confirmDelete = async () => {
         if (!deleting) {
             return;
@@ -202,7 +207,7 @@ export default function UserIndexPage() {
                 <div className="p-5 border-b border-white/10">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 className="text-xl font-semibold text-white">
+                            <h2 className="text-xl font-semibold dark:text-white text-slate-400">
                                 User directory
                             </h2>
                             <p className="mt-1 text-sm text-slate-400">
@@ -223,7 +228,7 @@ export default function UserIndexPage() {
                                     invalidateListCache("users");
                                     void loadUsers(meta.current_page);
                                 }}
-                                className="text-white h-11 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 hover:text-white"
+                                className="dark:text-white text-slate-400 h-11 rounded-2xl border-white/10 bg-white/5 hover:bg-white/10 hover:text-white"
                             >
                                 <RefreshCcw
                                     className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}

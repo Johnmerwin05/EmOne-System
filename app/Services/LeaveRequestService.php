@@ -107,6 +107,11 @@ class LeaveRequestService
 
         $roleScope = $this->approvalScopeForUser($user);
         $canDecide = $user->isSupervisor() || $user->isManager() || $user->isAdminLike();
+        $statusCounts = (clone $query)
+            ->reorder()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
 
         return [
             'data' => LeaveRequestResource::collection($leaveRequests->getCollection())->resolve(),
@@ -126,9 +131,9 @@ class LeaveRequestService
                 ],
             ],
             'summary' => [
-                'pending' => (clone $query)->where('status', 'Pending')->count(),
-                'approved' => (clone $query)->where('status', 'Approved')->count(),
-                'rejected' => (clone $query)->where('status', 'Rejected')->count(),
+                'pending' => (int) ($statusCounts['Pending'] ?? 0),
+                'approved' => (int) ($statusCounts['Approved'] ?? 0),
+                'rejected' => (int) ($statusCounts['Rejected'] ?? 0),
                 'actionable' => $canDecide
                     ? (clone $query)
                         ->where('status', 'Pending')
@@ -384,14 +389,19 @@ class LeaveRequestService
     protected function relations(): array
     {
         return [
-            'employee.user.roles',
-            'leaveType',
-            'approvals.approver.employee',
-            'approvals.approver.roles',
-            'currentApprover.employee',
-            'currentApprover.roles',
-            'finalApprover.employee',
-            'finalApprover.roles',
+            'employee:id,employee_code,first_name,middle_name,last_name,department,section,position',
+            'employee.user:id,employee_id,name',
+            'leaveType:id,leave_type_code,leave_type_name,default_allocation,allocation_type,accrual_rate,yearly_cap,accrual_start_policy,reset_cycle,carry_over_policy',
+            'approvals:id,leave_request_id,approver_user_id,approval_level,status,remarks,acted_at',
+            'approvals.approver:id,name,employee_id',
+            'approvals.approver.employee:id,department,section',
+            'approvals.approver.roles:id,name',
+            'currentApprover:id,name,employee_id',
+            'currentApprover.employee:id,department,section',
+            'currentApprover.roles:id,name',
+            'finalApprover:id,name,employee_id',
+            'finalApprover.employee:id,department,section',
+            'finalApprover.roles:id,name',
         ];
     }
 
