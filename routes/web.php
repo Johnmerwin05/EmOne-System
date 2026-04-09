@@ -4,6 +4,7 @@ use App\Http\Controllers\ClockController;
 use App\Http\Controllers\CalendarPageController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
+use App\Http\Controllers\AttendancePhotoController;
 use App\Http\Controllers\LeaveTypePageController;
 use App\Http\Controllers\PortalDtrPageController;
 use App\Http\Controllers\PortalApprovalPageController;
@@ -32,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
     Route::post('/clock/in', [ClockController::class, 'clockIn'])->name('clock.in');
     Route::post('/clock/out', [ClockController::class, 'clockOut'])->name('clock.out');
+    Route::get('/attendance-photos/{attendancePhotoCapture}', [AttendancePhotoController::class, 'show'])->name('attendance.photos.show');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

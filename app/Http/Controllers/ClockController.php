@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceLog;
+use App\Services\AttendancePhotoService;
 use App\Support\AttendanceDay;
 use App\Support\RealtimePublisher;
 use App\Support\UserActivity;
@@ -19,6 +20,7 @@ class ClockController extends Controller
     public function __construct(
         protected RealtimePublisher $realtimePublisher,
         protected ScheduleAssignmentService $scheduleAssignmentService,
+        protected AttendancePhotoService $attendancePhotoService,
     ) {}
 
     public function status(Request $request): JsonResponse
@@ -31,6 +33,10 @@ class ClockController extends Controller
 
     public function clockIn(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'max:6144'],
+        ]);
+
         $user = $request->user()->loadMissing('employee');
         $timezone = UserActivity::resolveTimezone($user);
         $attendanceDay = AttendanceDay::forTimezone($timezone);
@@ -41,7 +47,7 @@ class ClockController extends Controller
             CarbonImmutable::parse($attendanceDate),
         );
 
-        DB::transaction(function () use ($user, $timezone, $attendanceDate, $attendanceDay) {
+        DB::transaction(function () use ($user, $timezone, $attendanceDate, $attendanceDay, $validated) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
                 ->whereNull('clock_out_at')
@@ -81,13 +87,22 @@ class ClockController extends Controller
 
             $nowUtc = CarbonImmutable::now('UTC');
 
-            AttendanceLog::query()->create([
+            $attendanceLog = AttendanceLog::query()->create([
                 'user_id' => $user->id,
                 'employee_id' => $user->employee?->id,
                 'timezone' => $timezone,
                 'attendance_date' => $attendanceDate,
                 'clock_in_at' => $nowUtc->toDateTimeString(),
             ]);
+
+            $this->attendancePhotoService->storeCapture(
+                $validated['photo'],
+                $user,
+                $attendanceLog,
+                'clock-in',
+                $nowUtc,
+                $timezone,
+            );
         });
 
         $user = $user->fresh(['employee', 'roles']);
@@ -103,6 +118,10 @@ class ClockController extends Controller
 
     public function clockOut(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'max:6144'],
+        ]);
+
         $user = $request->user()->loadMissing('employee');
         $timezone = UserActivity::resolveTimezone($user);
         $attendanceDay = AttendanceDay::forTimezone($timezone);
@@ -113,7 +132,7 @@ class ClockController extends Controller
             CarbonImmutable::parse($attendanceDay->date()),
         );
 
-        DB::transaction(function () use ($user, $attendanceDay, & $warning) {
+        DB::transaction(function () use ($user, $attendanceDay, $timezone, $validated, & $warning) {
             $activeLog = AttendanceLog::query()
                 ->where('user_id', $user->id)
                 ->whereNull('clock_out_at')
@@ -140,6 +159,15 @@ class ClockController extends Controller
                 'clock_out_at' => $nowUtc->toDateTimeString(),
                 'worked_minutes' => $clockInUtc->diffInMinutes($nowUtc),
             ]);
+
+            $this->attendancePhotoService->storeCapture(
+                $validated['photo'],
+                $user,
+                $activeLog->fresh(),
+                'clock-out',
+                $nowUtc,
+                $timezone,
+            );
         });
 
         $user = $user->fresh(['employee', 'roles']);

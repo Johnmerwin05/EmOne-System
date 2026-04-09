@@ -187,6 +187,25 @@ export function YearCalendarGrid({
                     const isWeekend = day.day_of_week >= 6;
                     const isToday = day.date === todayIso;
                     const holidayType = day.holiday?.holiday_type;
+                    const toneClass = isToday
+                        ? "border-sky-300/50 bg-sky-500/10 text-sky-800 ring-2 ring-sky-400 ring-offset-2 ring-offset-white dark:border-sky-400/30 dark:bg-sky-500/10 dark:text-sky-100 dark:ring-offset-slate-950"
+                        : holidayType === "regular_holiday"
+                          ? "border-rose-300/40 bg-rose-500/10 text-rose-700 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200"
+                          : holidayType === "special_non_working_holiday"
+                            ? "border-amber-300/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-100"
+                            : holidayType === "special_working_holiday"
+                              ? "border-violet-300/40 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-200"
+                              : isWeekend
+                                ? "border-slate-300/80 bg-slate-100/90 text-slate-600 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-300"
+                                : day.is_working_day
+                                  ? "border-emerald-300/30 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100"
+                                  : "border-slate-200/70 bg-slate-100/80 text-slate-600 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-300";
+                    const scheduleTextClass = isToday
+                        ? "text-sky-950 dark:text-white"
+                        : "text-slate-900 dark:text-white";
+                    const timeTextClass = isToday
+                        ? "text-sky-700 dark:text-sky-100"
+                        : "text-slate-600 dark:text-slate-300";
 
                     return (
                         <button
@@ -196,21 +215,7 @@ export function YearCalendarGrid({
                             onClick={() => clickable && onToggleDay(day)}
                             className={cn(
                                 "flex aspect-square w-full flex-col items-start justify-between rounded-2xl border p-2 text-left transition",
-                                holidayType === "regular_holiday"
-                                    ? "border-rose-300/40 bg-rose-500/10 text-rose-700 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200"
-                                    : holidayType ===
-                                        "special_non_working_holiday"
-                                      ? "border-amber-300/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-100"
-                                      : holidayType ===
-                                          "special_working_holiday"
-                                        ? "border-violet-300/40 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-200"
-                                        : isWeekend
-                                          ? "border-slate-300/80 bg-slate-100/90 text-slate-600 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-300"
-                                          : day.is_working_day
-                                            ? "border-emerald-300/30 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100"
-                                            : "border-slate-200/70 bg-slate-100/80 text-slate-600 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-300",
-                                isToday &&
-                                    "ring-2 ring-sky-400 ring-offset-2 ring-offset-white dark:ring-offset-slate-950",
+                                toneClass,
                                 clickable
                                     ? "hover:-translate-y-0.5 hover:border-sky-300/40 hover:bg-sky-500/10"
                                     : "cursor-default",
@@ -229,10 +234,20 @@ export function YearCalendarGrid({
                                     </p>
                                 ) : schedule ? (
                                     <>
-                                        <p className="line-clamp-1 text-[11px] font-medium leading-4 text-slate-900 dark:text-white">
+                                        <p
+                                            className={cn(
+                                                "line-clamp-1 text-[11px] font-medium leading-4",
+                                                scheduleTextClass,
+                                            )}
+                                        >
                                             {schedule.name}
                                         </p>
-                                        <p className="text-[10px] leading-4 text-slate-600 dark:text-slate-300">
+                                        <p
+                                            className={cn(
+                                                "text-[8px] leading-4",
+                                                timeTextClass,
+                                            )}
+                                        >
                                             {schedule.time_in} -{" "}
                                             {schedule.time_out}
                                         </p>

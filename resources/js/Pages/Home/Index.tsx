@@ -53,7 +53,7 @@ export default function HomeIndex() {
 
                     <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
                         <div className="flex flex-col w-full gap-8 mx-auto app-page-stage max-w-7xl">
-                            <section className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+                            <section className="rounded-[2rem] border border-white/10 bg-white/40 p-6 backdrop-blur-xl sm:p-8">
                                 <div className="grid gap-8 xl:grid-cols-[1.1fr_0.9fr] xl:items-end">
                                     <div>
                                         <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.25em] text-emerald-200">
@@ -109,7 +109,7 @@ export default function HomeIndex() {
                                                 setSelectedModule(module.id);
                                             }}
                                             className={cn(
-                                                "group rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 shadow-xl backdrop-blur-xl transition duration-200 hover:-translate-y-1 hover:border-emerald-400/30 hover:bg-white/[0.07] hover:shadow-2xl",
+                                                "group rounded-[2rem] border border-white/10 bg-white/40 p-5 backdrop-blur-xl transition duration-200 hover:-translate-y-1 hover:border-emerald-400/30 hover:bg-white/[0.07] hover:shadow-2xl",
                                                 isSelected &&
                                                     "border-emerald-400/30 bg-emerald-400/10 shadow-emerald-950/30",
                                             )}

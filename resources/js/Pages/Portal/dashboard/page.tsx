@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { AppSidebar } from "@/Components/app-sidebar";
+import { AttendancePhotoThumbnail } from "@/Components/attendance-photo-thumbnail";
 import { NavUser, NotificationBell } from "@/Components/nav-user";
 import { Badge } from "@/Components/ui/badge";
 import {
@@ -113,19 +114,24 @@ export default function Page({ activity }) {
                 <div className="relative z-10 flex w-full h-screen overflow-hidden">
                     <AppSidebar />
 
-                    <SidebarInset className="min-w-0 border-l border-slate-200/70 bg-transparent dark:border-white/10">
+                    <SidebarInset className="min-w-0 bg-transparent border-l border-slate-200/70 dark:border-white/10">
                         <header className="flex min-h-16 flex-wrap items-center gap-3 border-b border-slate-200/70 bg-white/75 px-4 py-3 backdrop-blur-xl transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12 dark:border-white/10 dark:bg-slate-950/50">
                             <div className="flex items-center flex-1 min-w-0 gap-2">
-                                <SidebarTrigger className="p-2 -ml-1 rounded-xl border border-slate-200/70 bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white" />
+                                <SidebarTrigger className="p-2 -ml-1 border rounded-xl border-slate-200/70 bg-white/80 text-slate-700 hover:bg-white hover:text-slate-950 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-white" />
                                 <Separator
                                     orientation="vertical"
-                                    className="mr-2 h-4 bg-slate-300 dark:bg-white/10"
+                                    className="h-4 mr-2 bg-slate-300 dark:bg-white/10"
                                 />
                                 <Breadcrumb>
                                     <BreadcrumbList>
                                         <BreadcrumbItem className="hidden md:block">
-                                            <BreadcrumbLink asChild className="text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white">
-                                                <Link href="/portal">Dashboard</Link>
+                                            <BreadcrumbLink
+                                                asChild
+                                                className="text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
+                                            >
+                                                <Link href="/portal">
+                                                    Dashboard
+                                                </Link>
                                             </BreadcrumbLink>
                                         </BreadcrumbItem>
                                     </BreadcrumbList>
@@ -137,8 +143,8 @@ export default function Page({ activity }) {
                             </div>
                         </header>
 
-                        <div className="app-scrollbar flex flex-1 flex-col overflow-y-auto p-4 pb-10 md:p-6 md:pb-12">
-                            <div className="app-page-stage mx-auto flex w-full max-w-7xl flex-col gap-6">
+                        <div className="flex flex-col flex-1 p-4 pb-10 overflow-y-auto app-scrollbar md:p-6 md:pb-12">
+                            <div className="flex flex-col w-full gap-6 mx-auto app-page-stage max-w-7xl">
                                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                                     {summaryCards.map((item) => {
                                         const Icon = item.icon;
@@ -150,7 +156,7 @@ export default function Page({ activity }) {
                                                         <CardDescription>
                                                             {item.title}
                                                         </CardDescription>
-                                                        <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-2 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
+                                                        <div className="p-2 border rounded-2xl border-slate-200/70 bg-white/80 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
                                                             <Icon className="w-4 h-4" />
                                                         </div>
                                                     </div>
@@ -181,7 +187,7 @@ export default function Page({ activity }) {
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="grid gap-4 md:grid-cols-2">
-                                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                                            <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                     Profile
                                                 </p>
@@ -216,7 +222,7 @@ export default function Page({ activity }) {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                                            <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                     Activity
                                                 </p>
@@ -277,7 +283,7 @@ export default function Page({ activity }) {
                                             </CardTitle>
                                         </CardHeader>
                                         <CardContent className="space-y-4">
-                                            <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                                            <div className="flex items-center justify-between gap-3 p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                                 <div>
                                                     <p className="text-sm font-medium text-slate-950 dark:text-white">
                                                         Current status
@@ -297,7 +303,7 @@ export default function Page({ activity }) {
                                                 </Badge>
                                             </div>
                                             <div className="grid gap-4 sm:grid-cols-2">
-                                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                                                <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                                     <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                         Server time
                                                     </p>
@@ -308,7 +314,7 @@ export default function Page({ activity }) {
                                                         )}
                                                     </p>
                                                 </div>
-                                                <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                                                <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                                     <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                                         Month activity
                                                     </p>
@@ -319,7 +325,7 @@ export default function Page({ activity }) {
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-100">
+                                            <div className="p-4 text-sm border rounded-2xl border-emerald-400/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-100">
                                                 Time records use a server-side
                                                 timestamp and the active system
                                                 timezone to prevent manual
@@ -349,7 +355,13 @@ export default function Page({ activity }) {
                                                         Clock in
                                                     </TableHead>
                                                     <TableHead className="text-slate-400">
+                                                        Clock-in photo
+                                                    </TableHead>
+                                                    <TableHead className="text-slate-400">
                                                         Clock out
+                                                    </TableHead>
+                                                    <TableHead className="text-slate-400">
+                                                        Clock-out photo
                                                     </TableHead>
                                                     <TableHead className="text-slate-400">
                                                         Worked
@@ -366,7 +378,7 @@ export default function Page({ activity }) {
                                                 {attendanceLogs.length === 0 ? (
                                                     <TableRow className="border-white/10">
                                                         <TableCell
-                                                            colSpan={6}
+                                                            colSpan={8}
                                                             className="py-12 text-center text-slate-400"
                                                         >
                                                             No attendance logs
@@ -391,11 +403,29 @@ export default function Page({ activity }) {
                                                                         displayTimezone,
                                                                     )}
                                                                 </TableCell>
+                                                                <TableCell>
+                                                                    <AttendancePhotoThumbnail
+                                                                        src={log.clock_in_photo_url}
+                                                                        alt={`Clock-in capture for ${log.attendance_date}`}
+                                                                        timestamp={log.clock_in_at}
+                                                                        timezone={displayTimezone}
+                                                                        formatDateTime={formatDateTime}
+                                                                    />
+                                                                </TableCell>
                                                                 <TableCell className="text-slate-300">
                                                                     {formatDateTime(
                                                                         log.clock_out_at,
                                                                         displayTimezone,
                                                                     )}
+                                                                </TableCell>
+                                                                <TableCell>
+                                                                    <AttendancePhotoThumbnail
+                                                                        src={log.clock_out_photo_url}
+                                                                        alt={`Clock-out capture for ${log.attendance_date}`}
+                                                                        timestamp={log.clock_out_at}
+                                                                        timezone={displayTimezone}
+                                                                        formatDateTime={formatDateTime}
+                                                                    />
                                                                 </TableCell>
                                                                 <TableCell className="text-slate-300">
                                                                     {formatMinutes(

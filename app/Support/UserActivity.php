@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AttendanceLog;
+use App\Models\AttendancePhotoCapture;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,6 +66,16 @@ class UserActivity
 
                 $recentLogs = AttendanceLog::query()
                     ->where('user_id', $user->id)
+                    ->with([
+                        'photoCaptures' => fn ($query) => $query
+                            ->select([
+                                'id',
+                                'attendance_log_id',
+                                'action_type',
+                                'photo_path',
+                            ])
+                            ->latest('captured_at'),
+                    ])
                     ->select([
                         'id',
                         'attendance_date',
@@ -138,12 +149,21 @@ class UserActivity
                         'recent_activity_count' => $recentLogs->count(),
                     ],
                     'attendance_logs' => $recentLogs->map(function (AttendanceLog $log) {
+                        $clockInCapture = $log->photoCaptures->first(
+                            fn (AttendancePhotoCapture $capture) => $capture->action_type === 'clock-in'
+                        );
+                        $clockOutCapture = $log->photoCaptures->first(
+                            fn (AttendancePhotoCapture $capture) => $capture->action_type === 'clock-out'
+                        );
+
                         return [
                             'id' => $log->id,
                             'attendance_date' => optional($log->attendance_date)->format('Y-m-d'),
                             'timezone' => $log->timezone,
                             'clock_in_at' => optional($log->clock_in_local)->toIso8601String(),
+                            'clock_in_photo_url' => $clockInCapture?->photo_url,
                             'clock_out_at' => optional($log->clock_out_local)->toIso8601String(),
+                            'clock_out_photo_url' => $clockOutCapture?->photo_url,
                             'worked_minutes' => $log->worked_minutes,
                             'status' => $log->clock_out_at ? 'completed' : 'active',
                         ];

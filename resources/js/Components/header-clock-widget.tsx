@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock3, LoaderCircle, LogIn, LogOut } from "lucide-react";
 import { useCallback } from "react";
 
+import { ClockPhotoCaptureDialog } from "@/Components/clock-photo-capture-dialog";
 import { ClockTermsDialog } from "@/Components/clock-terms-dialog";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
@@ -16,6 +17,7 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
     const [busy, setBusy] = useState(false);
     const [clock, setClock] = useState(initialClock);
     const [termsOpen, setTermsOpen] = useState(false);
+    const [captureOpen, setCaptureOpen] = useState(false);
 
     useEffect(() => {
         setClock(initialClock);
@@ -64,7 +66,16 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
         setTermsOpen(true);
     }, [clock?.can_clock_in, clock?.can_clock_out]);
 
-    const handleConfirmedAction = useCallback(async () => {
+    const handleConfirmedAction = useCallback(() => {
+        if (!clock?.can_clock_in && !clock?.can_clock_out) {
+            return;
+        }
+
+        setTermsOpen(false);
+        setCaptureOpen(true);
+    }, [clock?.can_clock_in, clock?.can_clock_out]);
+
+    const handleCapturedAction = useCallback(async (photo: File) => {
         if (!clock?.can_clock_in && !clock?.can_clock_out) {
             return;
         }
@@ -72,7 +83,7 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
         try {
             setBusy(true);
             const response = await toast.promise<{ message: string; warning?: string | null; data: ClockWidgetState }>(
-                clock?.can_clock_out ? clockOut() : clockIn(),
+                clock?.can_clock_out ? clockOut(photo) : clockIn(photo),
                 {
                     loading: {
                         title: clock?.can_clock_out
@@ -99,7 +110,7 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
                     description: response.warning,
                 });
             }
-            setTermsOpen(false);
+            setCaptureOpen(false);
         } catch {
         } finally {
             setBusy(false);
@@ -162,6 +173,14 @@ export function ClockAttendanceWidget({ initialClock }: { initialClock?: ClockWi
                 busy={busy}
                 onOpenChange={setTermsOpen}
                 onContinue={handleConfirmedAction}
+            />
+
+            <ClockPhotoCaptureDialog
+                open={captureOpen}
+                mode={actionMode}
+                busy={busy}
+                onOpenChange={setCaptureOpen}
+                onSubmit={handleCapturedAction}
             />
         </>
     );

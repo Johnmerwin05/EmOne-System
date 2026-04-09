@@ -4,6 +4,8 @@ import { Activity, CalendarDays, Clock3, ShieldCheck } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { ClockAttendanceWidget } from "@/Components/header-clock-widget";
+import { AttendancePhotoThumbnail } from "@/Components/attendance-photo-thumbnail";
+import { PortalDtrReportPanel } from "@/Components/portal-dtr-report-panel";
 import { Badge } from "@/Components/ui/badge";
 import {
     Card,
@@ -39,7 +41,7 @@ function statusTone(status?: string) {
     }
 }
 
-export default function PortalDtrIndex({ activity }) {
+export default function PortalDtrIndex({ activity, reportOptions }) {
     const [liveActivity, setLiveActivity] = useState(activity);
     const employee = liveActivity?.employee;
     const clock = liveActivity?.clock;
@@ -242,6 +244,11 @@ export default function PortalDtrIndex({ activity }) {
                 </Card>
             </section>
 
+            <PortalDtrReportPanel
+                activity={liveActivity}
+                reportOptions={reportOptions}
+            />
+
             <Card>
                 <CardHeader>
                     <CardDescription>Attendance history</CardDescription>
@@ -253,7 +260,9 @@ export default function PortalDtrIndex({ activity }) {
                             <TableRow className="border-slate-200/70 hover:bg-transparent dark:border-white/10">
                                 <TableHead className="text-slate-500">Date</TableHead>
                                 <TableHead className="text-slate-500">Clock in</TableHead>
+                                <TableHead className="text-slate-500">Clock-in photo</TableHead>
                                 <TableHead className="text-slate-500">Clock out</TableHead>
+                                <TableHead className="text-slate-500">Clock-out photo</TableHead>
                                 <TableHead className="text-slate-500">Worked</TableHead>
                                 <TableHead className="text-slate-500">Timezone</TableHead>
                                 <TableHead className="text-right text-slate-500">Status</TableHead>
@@ -262,7 +271,7 @@ export default function PortalDtrIndex({ activity }) {
                         <TableBody>
                             {attendanceLogs.length === 0 ? (
                                 <TableRow className="border-slate-200/70 dark:border-white/10">
-                                    <TableCell colSpan={6} className="py-12 text-center text-slate-500 dark:text-slate-400">
+                                    <TableCell colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
                                         No attendance logs yet.
                                     </TableCell>
                                 </TableRow>
@@ -275,8 +284,26 @@ export default function PortalDtrIndex({ activity }) {
                                         <TableCell className="text-slate-700 dark:text-slate-300">
                                             {formatDateTime(log.clock_in_at, displayTimezone)}
                                         </TableCell>
+                                        <TableCell>
+                                            <AttendancePhotoThumbnail
+                                                src={log.clock_in_photo_url}
+                                                alt={`Clock-in capture for ${log.attendance_date}`}
+                                                timestamp={log.clock_in_at}
+                                                timezone={displayTimezone}
+                                                formatDateTime={formatDateTime}
+                                            />
+                                        </TableCell>
                                         <TableCell className="text-slate-700 dark:text-slate-300">
                                             {formatDateTime(log.clock_out_at, displayTimezone)}
+                                        </TableCell>
+                                        <TableCell>
+                                            <AttendancePhotoThumbnail
+                                                src={log.clock_out_photo_url}
+                                                alt={`Clock-out capture for ${log.attendance_date}`}
+                                                timestamp={log.clock_out_at}
+                                                timezone={displayTimezone}
+                                                formatDateTime={formatDateTime}
+                                            />
                                         </TableCell>
                                         <TableCell className="text-slate-700 dark:text-slate-300">
                                             {formatMinutes(log.worked_minutes)}

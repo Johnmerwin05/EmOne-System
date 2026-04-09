@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AttendanceReportController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\LeaveRequestController;
@@ -31,6 +32,7 @@ Route::middleware(['web', 'auth'])
         Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
         Route::get('portal/approvals', [PortalApprovalController::class, 'index'])->name('portal.approvals.index');
         Route::get('portal/schedules', [PortalScheduleController::class, 'show'])->name('portal.schedules.show');
+        Route::get('attendance-reports/dtr', AttendanceReportController::class)->name('attendance-reports.dtr');
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');

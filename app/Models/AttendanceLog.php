@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AttendanceLog extends Model
 {
@@ -39,6 +40,11 @@ class AttendanceLog extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function photoCaptures(): HasMany
+    {
+        return $this->hasMany(AttendancePhotoCapture::class);
     }
 
     public function getClockInLocalAttribute(): ?CarbonImmutable

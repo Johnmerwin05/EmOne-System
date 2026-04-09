@@ -21,14 +21,29 @@ interface ClockResponse {
     data: ClockWidgetState;
 }
 
+function buildClockPayload(photo: File) {
+    const formData = new FormData();
+    formData.append("photo", photo);
+
+    return formData;
+}
+
 export function fetchClockStatus() {
     return api.get<ClockResponse>("/clock/status");
 }
 
-export function clockIn() {
-    return api.post<ClockResponse>("/clock/in");
+export function clockIn(photo: File) {
+    return api.post<ClockResponse, FormData>("/clock/in", buildClockPayload(photo), {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    });
 }
 
-export function clockOut() {
-    return api.post<ClockResponse>("/clock/out");
+export function clockOut(photo: File) {
+    return api.post<ClockResponse, FormData>("/clock/out", buildClockPayload(photo), {
+        headers: {
+            "Content-Type": "multipart/form-data",
+        },
+    });
 }

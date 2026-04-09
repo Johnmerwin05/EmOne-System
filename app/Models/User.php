@@ -45,6 +45,11 @@ class User extends Authenticatable
         return $this->hasMany(AttendanceLog::class);
     }
 
+    public function attendancePhotoCaptures(): HasMany
+    {
+        return $this->hasMany(AttendancePhotoCapture::class);
+    }
+
     public function leaveRequestsForApproval(): HasMany
     {
         return $this->hasMany(LeaveRequest::class, 'current_approver_user_id');
