@@ -16,9 +16,14 @@ class SystemSettingController extends Controller
 
     public function show(): JsonResponse
     {
+        $settings = SystemSetting::current();
+
         return response()->json([
             'message' => 'System settings fetched successfully.',
-            'data' => SystemSetting::current(),
+            'data' => [
+                ...$settings->toArray(),
+                'holiday_pay_rules' => $settings->holiday_pay_rules ?? SystemSetting::defaultHolidayPayRules(),
+            ],
         ]);
     }
 
@@ -39,7 +44,10 @@ class SystemSettingController extends Controller
 
         return response()->json([
             'message' => 'System settings updated successfully.',
-            'data' => $settings->fresh(),
+            'data' => [
+                ...$settings->fresh()->toArray(),
+                'holiday_pay_rules' => $settings->holiday_pay_rules ?? SystemSetting::defaultHolidayPayRules(),
+            ],
         ]);
     }
 }

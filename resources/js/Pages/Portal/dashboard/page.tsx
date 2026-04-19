@@ -405,11 +405,19 @@ export default function Page({ activity }) {
                                                                 </TableCell>
                                                                 <TableCell>
                                                                     <AttendancePhotoThumbnail
-                                                                        src={log.clock_in_photo_url}
+                                                                        src={
+                                                                            log.clock_in_photo_url
+                                                                        }
                                                                         alt={`Clock-in capture for ${log.attendance_date}`}
-                                                                        timestamp={log.clock_in_at}
-                                                                        timezone={displayTimezone}
-                                                                        formatDateTime={formatDateTime}
+                                                                        timestamp={
+                                                                            log.clock_in_at
+                                                                        }
+                                                                        timezone={
+                                                                            displayTimezone
+                                                                        }
+                                                                        formatDateTime={
+                                                                            formatDateTime
+                                                                        }
                                                                     />
                                                                 </TableCell>
                                                                 <TableCell className="text-slate-300">
@@ -420,11 +428,19 @@ export default function Page({ activity }) {
                                                                 </TableCell>
                                                                 <TableCell>
                                                                     <AttendancePhotoThumbnail
-                                                                        src={log.clock_out_photo_url}
+                                                                        src={
+                                                                            log.clock_out_photo_url
+                                                                        }
                                                                         alt={`Clock-out capture for ${log.attendance_date}`}
-                                                                        timestamp={log.clock_out_at}
-                                                                        timezone={displayTimezone}
-                                                                        formatDateTime={formatDateTime}
+                                                                        timestamp={
+                                                                            log.clock_out_at
+                                                                        }
+                                                                        timezone={
+                                                                            displayTimezone
+                                                                        }
+                                                                        formatDateTime={
+                                                                            formatDateTime
+                                                                        }
                                                                     />
                                                                 </TableCell>
                                                                 <TableCell className="text-slate-300">

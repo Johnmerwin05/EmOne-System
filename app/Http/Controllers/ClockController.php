@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AttendanceLog;
+use App\Services\AttendanceManagementService;
 use App\Services\AttendancePhotoService;
 use App\Support\AttendanceDay;
 use App\Support\RealtimePublisher;
@@ -21,6 +22,7 @@ class ClockController extends Controller
         protected RealtimePublisher $realtimePublisher,
         protected ScheduleAssignmentService $scheduleAssignmentService,
         protected AttendancePhotoService $attendancePhotoService,
+        protected AttendanceManagementService $attendanceManagementService,
     ) {}
 
     public function status(Request $request): JsonResponse
@@ -107,6 +109,7 @@ class ClockController extends Controller
 
         $user = $user->fresh(['employee', 'roles']);
         UserActivity::forgetCachedDashboard($user);
+        $this->attendanceManagementService->bumpAttendanceLogsVersion();
         $payload = UserActivity::dashboardPayload($user);
         $this->realtimePublisher->broadcastDashboard($user);
 
@@ -172,6 +175,7 @@ class ClockController extends Controller
 
         $user = $user->fresh(['employee', 'roles']);
         UserActivity::forgetCachedDashboard($user);
+        $this->attendanceManagementService->bumpAttendanceLogsVersion();
         $payload = UserActivity::dashboardPayload($user);
         $this->realtimePublisher->broadcastDashboard($user);
 

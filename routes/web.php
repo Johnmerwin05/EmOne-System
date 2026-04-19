@@ -5,11 +5,15 @@ use App\Http\Controllers\CalendarPageController;
 use App\Http\Controllers\DepartmentPageController;
 use App\Http\Controllers\EmployeePageController;
 use App\Http\Controllers\AttendancePhotoController;
+use App\Http\Controllers\AttendanceManagementPageController;
+use App\Http\Controllers\AttendanceManagementLogsPageController;
 use App\Http\Controllers\LeaveTypePageController;
 use App\Http\Controllers\PortalDtrPageController;
 use App\Http\Controllers\PortalApprovalPageController;
 use App\Http\Controllers\PortalLeaveRequestPageController;
+use App\Http\Controllers\PortalOvertimeRequestPageController;
 use App\Http\Controllers\PortalDashboardController;
+use App\Http\Controllers\PortalDtrRecordsPageController;
 use App\Http\Controllers\PortalSchedulePageController;
 use App\Http\Controllers\PositionPageController;
 use App\Http\Controllers\ProfileController;
@@ -28,6 +32,10 @@ Route::get('/', fn () => Inertia::render('Home/Index'))
 Route::middleware('auth')->group(function () {
     Route::get('/portal', PortalDashboardController::class)->name('portal.dashboard');
     Route::get('/portal/attendance', PortalDtrPageController::class)->name('portal.attendance');
+    Route::get('/portal/dtr', PortalDtrRecordsPageController::class)->name('portal.dtr');
+    Route::get('/attendance-management', AttendanceManagementPageController::class)->name('attendance-management.index');
+    Route::get('/attendance-management/logs', AttendanceManagementLogsPageController::class)->name('attendance-management.logs');
+    Route::get('/attendance-management/schedules', ScheduleAssignmentPageController::class)->name('attendance-management.schedules');
     Route::get('/portal/schedule', PortalSchedulePageController::class)->name('portal.schedule');
     Route::get('/portal/approvals', PortalApprovalPageController::class)->name('portal.approvals');
     Route::get('/clock/status', [ClockController::class, 'status'])->name('clock.status');
@@ -48,24 +56,6 @@ Route::middleware('auth')->group(function () {
             'eyebrow' => 'Portal workspace',
             'breadcrumb' => ['Portal', 'Payslips'],
             'moduleId' => 'portal',
-        ],
-        [
-            'path' => '/portal/overtime',
-            'name' => 'portal.overtime',
-            'title' => 'Overtime Requests',
-            'description' => 'Manage employee overtime requests, approval status, and submission timelines in the portal.',
-            'eyebrow' => 'Portal workspace',
-            'breadcrumb' => ['Portal', 'Overtime Requests'],
-            'moduleId' => 'portal',
-        ],
-        [
-            'path' => '/hris/time-keeping',
-            'name' => 'hris.time-keeping',
-            'title' => 'Time Keeping',
-            'description' => 'Manage employee time tracking, clock-in/out records, and related administrative tasks.',
-            'eyebrow' => 'HRIS workspace',
-            'breadcrumb' => ['HRIS', 'Time Keeping'],
-            'moduleId' => 'hris',
         ],
         [
             'path' => '/payroll/run',
@@ -271,6 +261,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/{leaveRequest}/edit', [PortalLeaveRequestPageController::class, 'edit'])->name('edit');
     });
 
+    Route::prefix('/portal/overtime')->name('portal.overtime-requests.')->group(function () {
+        Route::get('/', [PortalOvertimeRequestPageController::class, 'index'])->name('index');
+        Route::get('/create', [PortalOvertimeRequestPageController::class, 'create'])->name('create');
+        Route::get('/{overtimeRequest}/edit', [PortalOvertimeRequestPageController::class, 'edit'])->name('edit');
+    });
+
     Route::prefix('/hris/leaves')->name('leave-types.')->group(function () {
         Route::get('/', [LeaveTypePageController::class, 'index'])->name('index');
         Route::get('/create', [LeaveTypePageController::class, 'create'])->name('create');
@@ -278,7 +274,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/hris/calendar', CalendarPageController::class)->name('hris.calendar');
-    Route::get('/hris/schedules', ScheduleAssignmentPageController::class)->name('hris.schedules');
 
     Route::prefix('/hris/departments')->name('departments.')->group(function () {
         Route::get('/', [DepartmentPageController::class, 'index'])->name('index');

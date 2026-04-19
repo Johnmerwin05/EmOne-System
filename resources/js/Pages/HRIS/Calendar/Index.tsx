@@ -54,7 +54,33 @@ const holidayTypeOptions = [
         label: "Special Non-Working Holiday",
     },
     { value: "special_working_holiday", label: "Special Working Holiday" },
+    { value: "company_holiday", label: "Company Holiday" },
+    { value: "company_event", label: "Company Event" },
 ];
+
+function holidayTypeLabelClass(holidayType) {
+    if (holidayType === "regular_holiday") {
+        return "text-rose-600 dark:text-rose-300";
+    }
+
+    if (holidayType === "special_non_working_holiday") {
+        return "text-amber-600 dark:text-amber-300";
+    }
+
+    if (holidayType === "special_working_holiday") {
+        return "text-violet-600 dark:text-violet-300";
+    }
+
+    if (holidayType === "company_holiday") {
+        return "text-fuchsia-600 dark:text-fuchsia-300";
+    }
+
+    if (holidayType === "company_event") {
+        return "text-teal-600 dark:text-teal-300";
+    }
+
+    return "text-slate-500 dark:text-slate-400";
+}
 
 export default function HrisCalendarIndex({ initialYear, permissions }) {
     const [year, setYear] = useState(initialYear);
@@ -122,16 +148,16 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
             : createHoliday(year, holidayForm);
         const response = await toast.promise(request, {
             loading: {
-                title: holidayForm.id ? "Updating holiday" : "Saving holiday",
-                description: "Refreshing the official holiday calendar.",
+                title: holidayForm.id ? "Updating entry" : "Saving entry",
+                description: "Refreshing the company calendar.",
             },
             success: {
-                title: "Holiday saved",
-                description: "The yearly holiday calendar was updated.",
+                title: "Entry saved",
+                description: "The yearly company calendar was updated.",
             },
             error: {
-                title: "Holiday save failed",
-                description: "The holiday changes could not be saved.",
+                title: "Entry save failed",
+                description: "The calendar changes could not be saved.",
             },
         });
         setCalendar(response.data);
@@ -154,7 +180,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                         value: calendar?.summary.working_days ?? 0,
                     },
                     {
-                        label: "Holiday entries",
+                        label: "Calendar entries",
                         value: calendar?.summary.holiday_count ?? 0,
                     },
                 ].map((item) => (
@@ -234,7 +260,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                 <SectionCard className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="text-2xl font-semibold text-slate-950 dark:text-white">
-                            Official holidays
+                            Company calendar entries
                         </h2>
                         {permissions.can_manage_calendar ? (
                             <button
@@ -250,7 +276,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                         <div
                             className={`${panel} text-center text-sm text-slate-500 dark:text-slate-400`}
                         >
-                            No holidays published for {year} yet.
+                            No calendar entries published for {year} yet.
                         </div>
                     ) : (
                         calendar.holidays.map((holiday) => (
@@ -266,7 +292,11 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                                         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                                             {holiday.date}
                                         </p>
-                                        <p className="mt-1 text-xs font-medium uppercase tracking-[0.16em] text-amber-600 dark:text-amber-300">
+                                        <p
+                                            className={`mt-1 text-xs font-medium uppercase tracking-[0.16em] ${holidayTypeLabelClass(
+                                                holiday.holiday_type,
+                                            )}`}
+                                        >
                                             {holiday.holiday_type_label}
                                         </p>
                                         {holiday.description ? (
@@ -321,11 +351,13 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                 <DialogContent className="p-0 bg-white border-slate-200/70 dark:border-white/10 dark:bg-slate-950">
                     <DialogHeader className="px-6 pt-6 pb-5 border-b border-slate-200/70 dark:border-white/10">
                         <DialogTitle className="text-slate-950 dark:text-white">
-                            {holidayForm.id ? "Edit holiday" : "Add holiday"}
+                            {holidayForm.id
+                                ? "Edit calendar entry"
+                                : "Add calendar entry"}
                         </DialogTitle>
                         <DialogDescription className="text-slate-600 dark:text-slate-300">
                             Clicking a calendar date opens this form so HR can
-                            publish a Philippine holiday type for that day.
+                            publish a company calendar entry for that day.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="px-6 py-5 space-y-4">
@@ -347,7 +379,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                                     name: event.target.value,
                                 }))
                             }
-                            placeholder="Holiday name"
+                            placeholder="Entry name"
                             className={input}
                         />
                         <Select
@@ -360,7 +392,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                             }
                         >
                             <SelectTrigger className={input}>
-                                <SelectValue placeholder="Select holiday type" />
+                                <SelectValue placeholder="Select entry type" />
                             </SelectTrigger>
                             <SelectContent>
                                 {holidayTypeOptions.map((option) => (
@@ -398,7 +430,7 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
                             onClick={submitHoliday}
                             className="px-5 text-sm font-medium text-white transition h-11 rounded-2xl bg-amber-500 hover:bg-amber-400"
                         >
-                            Save holiday
+                            Save entry
                         </button>
                     </DialogFooter>
                 </DialogContent>
@@ -407,9 +439,9 @@ export default function HrisCalendarIndex({ initialYear, permissions }) {
             <ConfirmationDialog
                 open={Boolean(holidayDelete)}
                 onOpenChange={(open) => !open && setHolidayDelete(null)}
-                title="Delete holiday?"
-                description="This removes the holiday entry from the yearly calendar."
-                confirmText="Delete holiday"
+                title="Delete calendar entry?"
+                description="This removes the selected entry from the yearly calendar."
+                confirmText="Delete entry"
                 onConfirm={async () => {
                     const response = await deleteHoliday(
                         year,

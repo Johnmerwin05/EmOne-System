@@ -12,7 +12,7 @@ class ScheduleAssignmentPageController extends Controller
     {
         abort_unless($request->user()?->canAccessScheduleManagement(), 403);
 
-        return Inertia::render('HRIS/Schedules/Index', [
+        return Inertia::render('AttendanceManagement/Schedules/Index', [
             'initialYear' => (int) $request->integer('year', now()->year),
             'permissions' => [
                 'can_manage_calendar' => $request->user()->canManageWorkCalendar(),

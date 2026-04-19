@@ -13,7 +13,6 @@ import {
     TriangleAlert,
 } from "lucide-react";
 import { router, usePage } from "@inertiajs/react";
-import { toast as sonnerToast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 import {
@@ -28,11 +27,13 @@ import {
 import { Button } from "@/Components/ui/button";
 import { ConfirmationDialog } from "@/Components/ui/confirmation-dialog";
 import {
-    markAllNotificationsRead,
     fetchNotifications,
+    markAllNotificationsRead,
+    markNotificationRead,
 } from "@/services/notifications";
 import { useTheme } from "@/hooks/use-theme";
 import { useUserRealtime } from "@/lib/realtime";
+import { sonnerToast } from "@/lib/sonner-toast";
 import type { RealtimeNotificationItem } from "@/types/notification";
 
 function useCurrentUser() {
@@ -63,6 +64,7 @@ export const NotificationBell = React.memo(function NotificationBell() {
     >([]);
     const [unreadCount, setUnreadCount] = React.useState(0);
     const [notificationsLoaded, setNotificationsLoaded] = React.useState(false);
+    const [markingAllRead, setMarkingAllRead] = React.useState(false);
     const knownNotificationIds = React.useRef<Set<string>>(new Set());
 
     const rememberNotificationIds = React.useCallback(
@@ -130,18 +132,93 @@ export const NotificationBell = React.memo(function NotificationBell() {
         true,
     );
 
+    const handleMarkAllRead = React.useCallback(async () => {
+        if (markingAllRead || unreadCount === 0) {
+            return;
+        }
+
+        const previousUnreadCount = unreadCount;
+        const previousItems = notificationItems;
+        const readAt = new Date().toISOString();
+
+        setMarkingAllRead(true);
+        setUnreadCount(0);
+        setNotificationItems((current) =>
+            current.map((item) => ({
+                ...item,
+                read_at: item.read_at ?? readAt,
+            })),
+        );
+
+        try {
+            await markAllNotificationsRead();
+        } catch (error) {
+            setUnreadCount(previousUnreadCount);
+            setNotificationItems(previousItems);
+            sonnerToast("Unable to mark notifications as read.", {
+                description: "Please try again.",
+            });
+        } finally {
+            setMarkingAllRead(false);
+        }
+    }, [markingAllRead, notificationItems, unreadCount]);
+
+    const handleNotificationClick = React.useCallback(
+        (item: RealtimeNotificationItem) => {
+            setMenuOpen(false);
+
+            if (!item.read_at) {
+                const readAt = new Date().toISOString();
+
+                setUnreadCount((current) => Math.max(0, current - 1));
+                setNotificationItems((current) =>
+                    current.map((candidate) =>
+                        candidate.id === item.id
+                            ? {
+                                  ...candidate,
+                                  read_at: candidate.read_at ?? readAt,
+                              }
+                            : candidate,
+                    ),
+                );
+
+                void markNotificationRead(item.id).catch(() => {
+                    setUnreadCount((current) => current + 1);
+                    setNotificationItems((current) =>
+                        current.map((candidate) =>
+                            candidate.id === item.id
+                                ? {
+                                      ...candidate,
+                                      read_at: item.read_at,
+                                  }
+                                : candidate,
+                        ),
+                    );
+                    sonnerToast("Unable to mark notification as read.", {
+                        description: "Please try again.",
+                    });
+                });
+            }
+
+            if (item.url) {
+                router.visit(item.url);
+            }
+        },
+        [],
+    );
+
     return (
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
                 <Button
                     type="button"
                     variant="outline"
-                    className="relative h-10 px-3 text-white shadow-sm rounded-2xl border-slate-300/70 bg-slate-800 hover:bg-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
+                    className="relative h-10 rounded-2xl border-slate-300/70 bg-slate-800 px-3 !text-white shadow-sm hover:bg-slate-700 hover:!text-white focus:!text-white active:!text-white dark:border-white/10 dark:bg-white/5 dark:!text-white dark:hover:bg-white/10 dark:hover:!text-white"
                 >
                     <Bell className="w-4 h-4 text-amber-500 dark:text-amber-300" />
 
                     {unreadCount > 0 ? (
-                        <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[11px] font-semibold text-white">
+                        <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[11px] font-semibold !text-white">
                             {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                     ) : null}
@@ -166,18 +243,10 @@ export const NotificationBell = React.memo(function NotificationBell() {
                         {unreadCount > 0 ? (
                             <button
                                 type="button"
-                                onClick={async () => {
-                                    await markAllNotificationsRead();
-                                    setUnreadCount(0);
-                                    setNotificationItems((current) =>
-                                        current.map((item) => ({
-                                            ...item,
-                                            read_at:
-                                                item.read_at ??
-                                                new Date().toISOString(),
-                                        })),
-                                    );
+                                onClick={() => {
+                                    void handleMarkAllRead();
                                 }}
+                                disabled={markingAllRead}
                                 className="text-[11px] font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-300 dark:hover:text-emerald-200"
                             >
                                 Mark all read
@@ -198,13 +267,7 @@ export const NotificationBell = React.memo(function NotificationBell() {
                             <button
                                 key={item.id}
                                 type="button"
-                                onClick={() => {
-                                    setMenuOpen(false);
-
-                                    if (item.url) {
-                                        router.visit(item.url);
-                                    }
-                                }}
+                                onClick={() => handleNotificationClick(item)}
                                 className="block w-full rounded-xl border border-slate-200/70 bg-white/75 px-3 py-3 text-left transition hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
                             >
                                 <div className="flex items-start justify-between gap-3">

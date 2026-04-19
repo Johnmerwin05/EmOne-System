@@ -14,6 +14,6 @@ class EmployeeSeeder extends Seeder
             PositionSeeder::class,
         ]);
 
-        Employee::factory()->count(100)->create();
+        Employee::factory()->count(500)->create();
     }
 }

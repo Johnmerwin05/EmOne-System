@@ -22,12 +22,25 @@ class SystemSettingApiTest extends TestCase
             'company_address' => '123 Main Street',
             'company_email' => 'hello@emone.test',
             'company_phone' => '+1 555 123 4567',
+            'holiday_pay_rules' => [
+                'meta' => [
+                    'basic_hours_per_day' => 8,
+                    'daily_rate_divisor' => 24,
+                ],
+                'rules' => [
+                    'regular_holiday' => [
+                        'worked_multiplier' => 2.5,
+                    ],
+                ],
+            ],
         ]);
 
         $response
             ->assertOk()
             ->assertJsonPath('data.timezone', 'America/New_York')
-            ->assertJsonPath('data.company_name', 'EmOne Labs');
+            ->assertJsonPath('data.company_name', 'EmOne Labs')
+            ->assertJsonPath('data.holiday_pay_rules.meta.daily_rate_divisor', 24)
+            ->assertJsonPath('data.holiday_pay_rules.rules.regular_holiday.worked_multiplier', 2.5);
     }
 
     public function test_required_company_fields_are_validated(): void

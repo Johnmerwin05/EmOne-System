@@ -12,17 +12,15 @@ export function Toaster() {
             <SonnerToaster
                 theme={theme}
                 position="bottom-right"
-                closeButton
+                expand
+                visibleToasts={5}
+                gap={14}
                 offset={24}
                 toastOptions={{
-                    duration: 4800,
+                    duration: 5200,
+                    unstyled: true,
                     classNames: {
-                        toast: "emone-sonner group",
-                        title: "emone-sonner-title",
-                        description: "emone-sonner-description",
-                        actionButton: "emone-sonner-action",
-                        cancelButton: "emone-sonner-cancel",
-                        closeButton: "emone-sonner-close",
+                        toast: "emone-sonner-shell",
                     },
                 }}
             />

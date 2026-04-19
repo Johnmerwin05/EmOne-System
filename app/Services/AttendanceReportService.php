@@ -6,6 +6,7 @@ use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\OvertimeRequest;
 use App\Models\ScheduleAssignment;
 use App\Models\User;
 use App\Support\UserActivity;
@@ -17,7 +18,26 @@ use Illuminate\Validation\ValidationException;
 
 class AttendanceReportService
 {
-    public function __construct(protected ScheduleAssignmentService $scheduleAssignmentService) {}
+    public function __construct(
+        protected WorkCalendarService $workCalendarService,
+        protected DTRCalculationService $dtrCalculationService,
+    ) {}
+
+    public function generateCutoffReports(User $user, array $filters): array
+    {
+        return collect(
+            $this->resolveCutoffPeriods(
+                CarbonImmutable::parse((string) ($filters['start_date'] ?? ''))->startOfDay(),
+                CarbonImmutable::parse((string) ($filters['end_date'] ?? ''))->startOfDay(),
+            )
+        )->map(function (array $period) use ($user, $filters) {
+            return $this->generateSingle($user, [
+                ...$filters,
+                'start_date' => $period['start_date'],
+                'end_date' => $period['end_date'],
+            ]);
+        })->values()->all();
+    }
 
     public function portalOptions(User $user): array
     {
@@ -47,6 +67,16 @@ class AttendanceReportService
     }
 
     public function generate(User $user, array $filters): array
+    {
+        return $this->generateSingle($user, $filters);
+    }
+
+    public function generateWithProgress(User $user, array $filters, ?callable $progressCallback = null): array
+    {
+        return $this->generateSingle($user, $filters, $progressCallback);
+    }
+
+    protected function generateSingle(User $user, array $filters, ?callable $progressCallback = null): array
     {
         $startDate = CarbonImmutable::parse((string) ($filters['start_date'] ?? ''))->startOfDay();
         $endDate = CarbonImmutable::parse((string) ($filters['end_date'] ?? ''))->startOfDay();
@@ -84,130 +114,160 @@ class AttendanceReportService
             ]);
         }
 
-        $employees = $this->visibleEmployeesQuery($user)
+        $selectedEmployeeIds = $this->visibleEmployeesQuery($user)
             ->when(
                 $requestedEmployeeIds->isNotEmpty(),
                 fn (Builder $query) => $query->whereIn('id', $requestedEmployeeIds->all())
             )
             ->orderBy('last_name')
             ->orderBy('first_name')
-            ->get();
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values();
 
-        if ($employees->isEmpty()) {
+        if ($selectedEmployeeIds->isEmpty()) {
             throw ValidationException::withMessages([
                 'employee_ids' => ['Select at least one employee to generate the report.'],
             ]);
         }
 
-        $employeeIds = $employees->pluck('id');
-        $attendanceLogs = AttendanceLog::query()
-            ->whereIn('employee_id', $employeeIds)
-            ->whereBetween('attendance_date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
-            ->orderBy('attendance_date')
-            ->orderByDesc('clock_in_at')
-            ->get();
-        $leaveRequests = LeaveRequest::query()
-            ->with('leaveType:id,leave_type_code,leave_type_name')
-            ->whereIn('employee_id', $employeeIds)
-            ->where('status', 'Approved')
-            ->whereDate('start_date', '<=', $endDate->format('Y-m-d'))
-            ->whereDate('end_date', '>=', $startDate->format('Y-m-d'))
-            ->get();
-        $assignments = ScheduleAssignment::query()
-            ->with(['schedule', 'employees:id'])
-            ->whereHas('employees', fn (Builder $query) => $query->whereIn('employees.id', $employeeIds))
-            ->whereDate('start_date', '<=', $endDate->format('Y-m-d'))
-            ->whereDate('end_date', '>=', $startDate->format('Y-m-d'))
-            ->get();
+        $calendarDaysByDate = $this->calendarDaysByDate($startDate, $endDate);
+        $employees = [];
+        $validationIssues = [];
+        $completedEmployees = 0;
+        $totalEmployees = $selectedEmployeeIds->count();
+        $selectedEmployeeIds
+            ->chunk(50)
+            ->each(function (Collection $chunkEmployeeIds) use (
+                &$employees,
+                &$validationIssues,
+                &$completedEmployees,
+                $totalEmployees,
+                $startDate,
+                $endDate,
+                $calendarDaysByDate,
+                $progressCallback,
+            ) {
+                $chunkIds = $chunkEmployeeIds->all();
+                $orderMap = array_flip($chunkIds);
 
-        $logsByEmployee = $attendanceLogs->groupBy('employee_id');
-        $leaveRequestsByEmployee = $leaveRequests->groupBy('employee_id');
-        $assignmentsByEmployee = $assignments
-            ->flatMap(function (ScheduleAssignment $assignment) {
-                return $assignment->employees->map(fn (Employee $employee) => [
-                    'employee_id' => $employee->id,
-                    'assignment' => $assignment,
-                ]);
-            })
-            ->groupBy('employee_id')
-            ->map(fn (Collection $items) => $items->pluck('assignment')->values());
-        $periodDays = iterator_to_array(CarbonPeriod::create($startDate, $endDate));
+                $employeeChunk = Employee::query()
+                    ->with(['user.roles'])
+                    ->whereIn('id', $chunkIds)
+                    ->get()
+                    ->sortBy(fn (Employee $employee) => $orderMap[$employee->id] ?? PHP_INT_MAX)
+                    ->values();
 
-        return [
+                $attendanceLogs = AttendanceLog::query()
+                    ->whereIn('employee_id', $chunkIds)
+                    ->whereBetween('attendance_date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
+                    ->orderBy('attendance_date')
+                    ->orderByDesc('clock_in_at')
+                    ->get();
+                $overtimeRequests = OvertimeRequest::query()
+                    ->whereIn('employee_id', $chunkIds)
+                    ->where('status', 'Approved')
+                    ->whereDate('overtime_date', '>=', $startDate->format('Y-m-d'))
+                    ->whereDate('overtime_date', '<=', $endDate->format('Y-m-d'))
+                    ->get();
+                $leaveRequests = LeaveRequest::query()
+                    ->with('leaveType:id,leave_type_code,leave_type_name')
+                    ->whereIn('employee_id', $chunkIds)
+                    ->where('status', 'Approved')
+                    ->whereDate('start_date', '<=', $endDate->format('Y-m-d'))
+                    ->whereDate('end_date', '>=', $startDate->format('Y-m-d'))
+                    ->get();
+                $assignments = ScheduleAssignment::query()
+                    ->with(['schedule', 'employees:id'])
+                    ->whereHas('employees', fn (Builder $query) => $query->whereIn('employees.id', $chunkIds))
+                    ->whereDate('start_date', '<=', $endDate->format('Y-m-d'))
+                    ->whereDate('end_date', '>=', $startDate->format('Y-m-d'))
+                    ->get();
+
+                $logsByEmployee = $attendanceLogs
+                    ->groupBy('employee_id')
+                    ->map(fn (Collection $items) => $items
+                        ->groupBy(fn (AttendanceLog $log) => optional($log->attendance_date)->format('Y-m-d'))
+                        ->map(fn (Collection $rows) => $rows->values()));
+                $overtimeRequestsByEmployee = $overtimeRequests
+                    ->groupBy('employee_id')
+                    ->map(fn (Collection $items) => $items->groupBy(fn (OvertimeRequest $request) => optional($request->overtime_date)->format('Y-m-d')));
+                $leaveRequestsByEmployee = $leaveRequests->groupBy('employee_id');
+                $assignmentsByEmployee = $assignments
+                    ->flatMap(function (ScheduleAssignment $assignment) {
+                        return $assignment->employees->map(fn (Employee $employee) => [
+                            'employee_id' => $employee->id,
+                            'assignment' => $assignment,
+                        ]);
+                    })
+                    ->groupBy('employee_id')
+                    ->map(fn (Collection $items) => $items->pluck('assignment')->values());
+
+                foreach ($employeeChunk as $employee) {
+                    $employeeLogs = $logsByEmployee->get($employee->id) ?? collect();
+                    $employeeOvertimeRequests = $overtimeRequestsByEmployee->get($employee->id) ?? collect();
+                    $employeeLeaves = $leaveRequestsByEmployee->get($employee->id) ?? collect();
+                    $employeeAssignments = $assignmentsByEmployee->get($employee->id, collect());
+                    $calculation = $this->dtrCalculationService->calculateEmployeeRange(
+                        employee: $employee,
+                        startDate: $startDate,
+                        endDate: $endDate,
+                        logsByDate: $employeeLogs,
+                        overtimeRequestsByDate: $employeeOvertimeRequests,
+                        leaveRequests: $employeeLeaves,
+                        assignments: $employeeAssignments,
+                        calendarDaysByDate: $calendarDaysByDate,
+                    );
+
+                    $employees[] = [
+                        'employee' => [
+                            ...$this->serializeEmployeeOption($employee),
+                            'employment_status' => $employee->employment_status,
+                        ],
+                        'rows' => array_values($calculation['rows']),
+                        'summary' => $calculation['summary'],
+                    ];
+
+                    $validationIssues = [...$validationIssues, ...($calculation['validation_issues'] ?? [])];
+                    $completedEmployees++;
+
+                    if ($progressCallback) {
+                        $progressCallback($completedEmployees, $totalEmployees);
+                    }
+                }
+
+                unset(
+                    $employeeChunk,
+                    $attendanceLogs,
+                    $overtimeRequests,
+                    $leaveRequests,
+                    $assignments,
+                    $logsByEmployee,
+                    $overtimeRequestsByEmployee,
+                    $leaveRequestsByEmployee,
+                    $assignmentsByEmployee,
+                );
+            });
+
+        $report = [
             'generated_at' => now()->toIso8601String(),
             'period' => [
                 'start_date' => $startDate->format('Y-m-d'),
                 'end_date' => $endDate->format('Y-m-d'),
                 'label' => sprintf('%s to %s', $startDate->format('M d, Y'), $endDate->format('M d, Y')),
-                'day_count' => count($periodDays),
+                'day_count' => $startDate->diffInDays($endDate) + 1,
+                'cutoff_key' => $this->cutoffKeyForPeriod($startDate, $endDate),
             ],
             'legend' => $this->legend(),
-            'employees' => $employees->map(function (Employee $employee) use ($logsByEmployee, $leaveRequestsByEmployee, $assignmentsByEmployee, $periodDays) {
-                $employeeLogs = ($logsByEmployee->get($employee->id) ?? collect())
-                    ->groupBy(fn (AttendanceLog $log) => optional($log->attendance_date)->format('Y-m-d'))
-                    ->map(fn (Collection $items) => $items->first());
-                $employeeLeaves = $leaveRequestsByEmployee->get($employee->id) ?? collect();
-                $employeeAssignments = $assignmentsByEmployee->get($employee->id, collect());
-
-                $rows = collect($periodDays)->map(function ($date) use ($employee, $employeeLogs, $employeeLeaves, $employeeAssignments) {
-                    $date = CarbonImmutable::parse($date);
-                    $dateKey = $date->format('Y-m-d');
-                    /** @var AttendanceLog|null $log */
-                    $log = $employeeLogs->get($dateKey);
-                    $leaveRequest = $employeeLeaves->first(function (LeaveRequest $leaveRequest) use ($dateKey) {
-                        return $leaveRequest->start_date?->format('Y-m-d') <= $dateKey
-                            && $leaveRequest->end_date?->format('Y-m-d') >= $dateKey;
-                    });
-                    $schedule = $this->scheduleAssignmentService->resolveAssignmentForDate(
-                        $employeeAssignments,
-                        $date,
-                        $employee,
-                    );
-                    $attendanceTags = $this->attendanceTags($log, $leaveRequest, $schedule, $date);
-
-                    return [
-                        'date' => $dateKey,
-                        'day_name' => $date->format('D'),
-                        'schedule' => $schedule ? [
-                            'name' => $schedule['name'],
-                            'time_in' => $schedule['time_in'],
-                            'time_out' => $schedule['time_out'],
-                        ] : null,
-                        'clock_in_at' => optional($log?->clock_in_local)->toIso8601String(),
-                        'clock_out_at' => optional($log?->clock_out_local)->toIso8601String(),
-                        'worked_minutes' => $log?->worked_minutes,
-                        'late_minutes' => $attendanceTags['late_minutes'],
-                        'overtime_minutes' => $attendanceTags['overtime_minutes'],
-                        'leave' => $leaveRequest ? [
-                            'code' => $leaveRequest->leaveType?->leave_type_code ?: strtoupper(substr((string) $leaveRequest->leave_type, 0, 3)),
-                            'label' => $leaveRequest->leaveType?->leave_type_name ?: $leaveRequest->leave_type,
-                            'status' => $leaveRequest->status,
-                        ] : null,
-                        'annotations' => $attendanceTags['items'],
-                        'notes' => $attendanceTags['notes'],
-                        'tone' => $attendanceTags['tone'],
-                    ];
-                })->values();
-
-                return [
-                    'employee' => [
-                        ...$this->serializeEmployeeOption($employee),
-                        'employment_status' => $employee->employment_status,
-                    ],
-                    'rows' => $rows->all(),
-                    'summary' => [
-                        'present_days' => $rows->filter(fn (array $row) => $row['clock_in_at'] !== null)->count(),
-                        'leave_days' => $rows->filter(fn (array $row) => $row['leave'] !== null)->count(),
-                        'late_days' => $rows->filter(fn (array $row) => collect($row['annotations'])->contains(fn (array $item) => $item['code'] === 'LT'))->count(),
-                        'half_days' => $rows->filter(fn (array $row) => collect($row['annotations'])->contains(fn (array $item) => $item['code'] === 'HD'))->count(),
-                        'overtime_days' => $rows->filter(fn (array $row) => collect($row['annotations'])->contains(fn (array $item) => $item['code'] === 'OT'))->count(),
-                        'worked_minutes' => (int) $rows->sum(fn (array $row) => (int) ($row['worked_minutes'] ?? 0)),
-                        'late_minutes' => (int) $rows->sum(fn (array $row) => (int) ($row['late_minutes'] ?? 0)),
-                        'overtime_minutes' => (int) $rows->sum(fn (array $row) => (int) ($row['overtime_minutes'] ?? 0)),
-                    ],
-                ];
-            })->values()->all(),
+            'employees' => $employees,
         ];
+
+        $report['validation_summary'] = [
+            'has_issues' => ! empty($validationIssues),
+            'issues' => array_values(array_unique($validationIssues)),
+        ];
+
+        return $report;
     }
 
     protected function visibleEmployeesQuery(User $user): Builder
@@ -215,7 +275,7 @@ class AttendanceReportService
         $user->loadMissing('employee.user.roles', 'roles');
         $query = Employee::query()->with(['user.roles']);
 
-        if ($user->isAdminLike()) {
+        if ($user->isAdminLike() || $user->isTimekeeper()) {
             return $query;
         }
 
@@ -279,7 +339,7 @@ class AttendanceReportService
 
     protected function reportScopeForUser(User $user): array
     {
-        if ($user->isAdminLike()) {
+        if ($user->isAdminLike() || $user->isTimekeeper()) {
             return [
                 'label' => 'All employees',
                 'description' => 'You can generate DTR reports across the organization.',
@@ -321,9 +381,51 @@ class AttendanceReportService
         return $leaveItems
             ->concat([
                 [
+                    'code' => 'SNWH',
+                    'label' => 'Special Non-Working Holiday',
+                    'description' => 'Calendar day marked as a special non-working holiday.',
+                    'tone' => 'holiday-special',
+                ],
+                [
+                    'code' => 'SWH',
+                    'label' => 'Special Working Holiday',
+                    'description' => 'Calendar day marked as a special working holiday.',
+                    'tone' => 'holiday-working',
+                ],
+                [
+                    'code' => 'RWD',
+                    'label' => 'Regular Working Day',
+                    'description' => 'Employee has a valid work schedule on a regular working day.',
+                    'tone' => 'working-day',
+                ],
+                [
+                    'code' => 'RD',
+                    'label' => 'Rest Day',
+                    'description' => 'Day without an active work schedule and treated as a rest day.',
+                    'tone' => 'weekend',
+                ],
+                [
+                    'code' => 'RH',
+                    'label' => 'Regular Holiday',
+                    'description' => 'Calendar day marked as a regular holiday.',
+                    'tone' => 'holiday-regular',
+                ],
+                [
+                    'code' => 'CH',
+                    'label' => 'Company Holiday',
+                    'description' => 'Custom non-working day configured in the company calendar.',
+                    'tone' => 'company-holiday',
+                ],
+                [
+                    'code' => 'CE',
+                    'label' => 'Company Event',
+                    'description' => 'Custom working day configured in the company calendar.',
+                    'tone' => 'company-event',
+                ],
+                [
                     'code' => 'OT',
-                    'label' => 'Overtime',
-                    'description' => 'Worked beyond the scheduled shift.',
+                    'label' => 'Approved Overtime',
+                    'description' => 'Approved overtime minutes counted in the DTR.',
                     'tone' => 'overtime',
                 ],
                 [
@@ -333,10 +435,10 @@ class AttendanceReportService
                     'tone' => 'late',
                 ],
                 [
-                    'code' => 'HD',
-                    'label' => 'Half Day',
-                    'description' => 'Worked half of the scheduled shift or less.',
-                    'tone' => 'half-day',
+                    'code' => 'UT',
+                    'label' => 'Undertime',
+                    'description' => 'Clocked out earlier than the expected end of shift.',
+                    'tone' => 'warning',
                 ],
                 [
                     'code' => 'NWS',
@@ -344,18 +446,69 @@ class AttendanceReportService
                     'description' => 'Attendance exists for a day without an assigned work schedule.',
                     'tone' => 'secondary',
                 ],
+                [
+                    'code' => 'ABS',
+                    'label' => 'Absent',
+                    'description' => 'Scheduled workday with no rendered attendance and no approved leave.',
+                    'tone' => 'destructive',
+                ],
+                [
+                    'code' => 'COR',
+                    'label' => 'Needs Correction',
+                    'description' => 'Attendance record has missing or invalid logs that need review.',
+                    'tone' => 'warning',
+                ],
+                [
+                    'code' => 'ML',
+                    'label' => 'Multiple Logs',
+                    'description' => 'More than one attendance log was consolidated for the day.',
+                    'tone' => 'outline',
+                ],
+                [
+                    'code' => 'XH',
+                    'label' => 'OT Without Request',
+                    'description' => 'Rendered beyond schedule but excluded from overtime totals because no approved OT exists.',
+                    'tone' => 'secondary',
+                ],
+                [
+                    'code' => 'HP',
+                    'label' => 'Holiday Pay',
+                    'description' => 'Holiday pay or holiday premium was computed for the day.',
+                    'tone' => 'success',
+                ],
+                [
+                    'code' => 'DP',
+                    'label' => 'Double Pay',
+                    'description' => 'Holiday computation used a double-pay equivalent multiplier.',
+                    'tone' => 'success',
+                ],
             ])
             ->values()
             ->all();
     }
 
-    protected function attendanceTags(?AttendanceLog $log, ?LeaveRequest $leaveRequest, ?array $schedule, CarbonImmutable $date): array
+    protected function attendanceTags(
+        Employee $employee,
+        ?AttendanceLog $log,
+        ?LeaveRequest $leaveRequest,
+        ?OvertimeRequest $overtimeRequest,
+        ?array $schedule,
+        CarbonImmutable $date,
+        ?array $calendarDay = null,
+    ): array
     {
         $items = [];
         $notes = [];
         $tone = 'default';
         $lateMinutes = null;
         $overtimeMinutes = null;
+        $workedMinutes = null;
+        $validationWarnings = [];
+        $validationIssues = [];
+
+        if ($calendarAnnotation = $this->resolveCalendarAnnotation($calendarDay, $schedule, $date)) {
+            $items[] = $calendarAnnotation;
+        }
 
         if ($leaveRequest) {
             $items[] = [
@@ -373,7 +526,14 @@ class AttendanceReportService
                 'label' => 'No Work Schedule',
                 'tone' => 'secondary',
             ];
-            $notes[] = 'Attendance exists without an assigned work schedule.';
+            $notes[] = 'Please add work schedule first.';
+            $validationWarnings[] = 'Please add work schedule first.';
+            $validationIssues[] = sprintf(
+                '%s (%s) - %s: Please add work schedule first.',
+                $employee->full_name,
+                $employee->employee_code,
+                $date->format('M d, Y')
+            );
             $tone = $tone === 'leave' ? $tone : 'secondary';
         }
 
@@ -384,6 +544,9 @@ class AttendanceReportService
                 'tone' => $tone,
                 'late_minutes' => $lateMinutes,
                 'overtime_minutes' => $overtimeMinutes,
+                'worked_minutes' => $workedMinutes,
+                'validation_warnings' => $validationWarnings,
+                'validation_issues' => $validationIssues,
             ];
         }
 
@@ -397,6 +560,29 @@ class AttendanceReportService
         $scheduledMinutes = max(1, $scheduledIn->diffInMinutes($scheduledOut));
         $clockIn = $log->clock_in_local;
         $clockOut = $log->clock_out_local;
+        $overtimeMinutes = 0;
+
+        if (($clockIn && ! $clockOut) || (! $clockIn && $clockOut)) {
+            $notes[] = 'Please fix this first.';
+            $validationWarnings[] = 'Please fix this first.';
+            $validationIssues[] = sprintf(
+                '%s (%s) - %s: Please fix this first.',
+                $employee->full_name,
+                $employee->employee_code,
+                $date->format('M d, Y')
+            );
+
+            return [
+                'items' => collect($items)->unique('code')->values()->all(),
+                'notes' => array_values(array_unique($notes)),
+                'tone' => $tone === 'leave' ? $tone : 'warning',
+                'late_minutes' => $lateMinutes,
+                'overtime_minutes' => $overtimeMinutes,
+                'worked_minutes' => $workedMinutes,
+                'validation_warnings' => $validationWarnings,
+                'validation_issues' => $validationIssues,
+            ];
+        }
 
         if ($clockIn && $clockIn->greaterThan($scheduledIn)) {
             $lateMinutes = $scheduledIn->diffInMinutes($clockIn);
@@ -409,7 +595,15 @@ class AttendanceReportService
             $tone = $tone === 'leave' ? $tone : 'late';
         }
 
-        if ($log->worked_minutes !== null && $log->worked_minutes <= (int) floor($scheduledMinutes / 2)) {
+        if ($clockIn && $clockOut) {
+            $effectiveStart = $clockIn->greaterThan($scheduledIn) ? $clockIn : $scheduledIn;
+            $effectiveEnd = $clockOut->lessThan($scheduledOut) ? $clockOut : $scheduledOut;
+            $workedMinutes = $effectiveEnd->greaterThan($effectiveStart)
+                ? $effectiveStart->diffInMinutes($effectiveEnd)
+                : null;
+        }
+
+        if ($workedMinutes > 0 && $workedMinutes <= (int) floor($scheduledMinutes / 2)) {
             $items[] = [
                 'code' => 'HD',
                 'label' => 'Half Day',
@@ -419,8 +613,10 @@ class AttendanceReportService
             $tone = $tone === 'leave' ? $tone : 'half-day';
         }
 
-        if ($clockOut && $clockOut->greaterThan($scheduledOut)) {
-            $overtimeMinutes = $scheduledOut->diffInMinutes($clockOut);
+        if ($clockIn && $clockOut && $clockOut->greaterThan($scheduledOut) && $overtimeRequest) {
+            $approvedOvertimeMinutes = (int) round(((float) $overtimeRequest->requested_hours) * 60);
+            $actualOvertimeMinutes = $scheduledOut->diffInMinutes($clockOut);
+            $overtimeMinutes = min($approvedOvertimeMinutes, $actualOvertimeMinutes);
             $items[] = [
                 'code' => 'OT',
                 'label' => 'Overtime',
@@ -440,11 +636,192 @@ class AttendanceReportService
             'tone' => $tone,
             'late_minutes' => $lateMinutes,
             'overtime_minutes' => $overtimeMinutes,
+            'worked_minutes' => $workedMinutes,
+            'validation_warnings' => $validationWarnings,
+            'validation_issues' => $validationIssues,
         ];
+    }
+
+    protected function calendarDaysByDate(CarbonImmutable $startDate, CarbonImmutable $endDate): Collection
+    {
+        $years = collect(range((int) $startDate->year, (int) $endDate->year));
+
+        return $years
+            ->flatMap(function (int $year) {
+                $calendar = $this->workCalendarService->getYearPayload($year);
+
+                return collect($calendar['days'] ?? []);
+            })
+            ->keyBy(fn (array $day) => $day['date']);
+    }
+
+    protected function resolveCalendarAnnotation(
+        ?array $calendarDay,
+        ?array $schedule,
+        CarbonImmutable $date,
+    ): ?array {
+        $holidayType = $calendarDay['holiday']['holiday_type'] ?? null;
+
+        if ($holidayType === 'regular_holiday') {
+            return [
+                'code' => 'RH',
+                'label' => 'Regular Holiday',
+                'tone' => 'holiday-regular',
+            ];
+        }
+
+        if ($holidayType === 'special_non_working_holiday') {
+            return [
+                'code' => 'SNWH',
+                'label' => 'Special Non-Working Holiday',
+                'tone' => 'holiday-special',
+            ];
+        }
+
+        if ($holidayType === 'special_working_holiday') {
+            return [
+                'code' => 'SWH',
+                'label' => 'Special Working Holiday',
+                'tone' => 'holiday-working',
+            ];
+        }
+
+        if ($holidayType === 'company_holiday') {
+            return [
+                'code' => 'CH',
+                'label' => 'Company Holiday',
+                'tone' => 'company-holiday',
+            ];
+        }
+
+        if ($holidayType === 'company_event') {
+            return [
+                'code' => 'CE',
+                'label' => 'Company Event',
+                'tone' => 'company-event',
+            ];
+        }
+
+        $isWeekend = $date->isWeekend();
+        $isWorkingDay = (bool) ($calendarDay['is_working_day'] ?? $this->workCalendarService->defaultWorkingState($date));
+
+        if ($isWeekend && $isWorkingDay) {
+            return [
+                'code' => 'CE',
+                'label' => 'Company Events',
+                'tone' => 'company-event',
+            ];
+        }
+
+        if (! $isWeekend && ! $isWorkingDay) {
+            return [
+                'code' => 'CH',
+                'label' => 'Company Holiday',
+                'tone' => 'company-holiday',
+            ];
+        }
+
+        if ($schedule) {
+            return [
+                'code' => 'RWD',
+                'label' => 'Regular Working Day',
+                'tone' => 'working-day',
+            ];
+        }
+
+        if ($isWeekend) {
+            return [
+                'code' => 'WE',
+                'label' => 'Weekend',
+                'tone' => 'weekend',
+            ];
+        }
+
+        return null;
+    }
+
+    protected function defaultEquivalentWorkedMinutes(array $items): ?int
+    {
+        $codes = collect($items)
+            ->map(fn (array $item) => strtoupper((string) ($item['code'] ?? '')))
+            ->filter()
+            ->values();
+
+        if ($codes->intersect(['RH', 'CH', 'SNWH'])->isNotEmpty()) {
+            return 8 * 60;
+        }
+
+        return null;
     }
 
     protected function canSelectEmployees(User $user): bool
     {
-        return $user->isSupervisor() || $user->isManager() || $user->isAdminLike();
+        return $user->isSupervisor() || $user->isManager() || $user->isAdminLike() || $user->isTimekeeper();
+    }
+
+    protected function resolveCutoffPeriods(CarbonImmutable $startDate, CarbonImmutable $endDate): array
+    {
+        if ($endDate->lt($startDate)) {
+            throw ValidationException::withMessages([
+                'end_date' => ['The end date must be on or after the start date.'],
+            ]);
+        }
+
+        if ($startDate->diffInDays($endDate) > 62) {
+            throw ValidationException::withMessages([
+                'end_date' => ['Please keep the report period within 63 days for print readability.'],
+            ]);
+        }
+
+        $periods = [];
+        $cursor = $startDate->startOfMonth();
+        $seen = [];
+
+        while ($cursor->lessThanOrEqualTo($endDate)) {
+            $firstHalfStart = $cursor->startOfMonth();
+            $firstHalfEnd = $cursor->startOfMonth()->addDays(14);
+            $secondHalfStart = $cursor->startOfMonth()->addDays(15);
+            $secondHalfEnd = $cursor->endOfMonth();
+
+            foreach ([
+                ['start' => $firstHalfStart, 'end' => $firstHalfEnd],
+                ['start' => $secondHalfStart, 'end' => $secondHalfEnd],
+            ] as $period) {
+                if ($period['end']->lt($startDate) || $period['start']->gt($endDate)) {
+                    continue;
+                }
+
+                $start = $period['start']->format('Y-m-d');
+                $end = $period['end']->format('Y-m-d');
+                $key = "{$start}:{$end}";
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+                $periods[] = [
+                    'start_date' => $start,
+                    'end_date' => $end,
+                ];
+            }
+
+            $cursor = $cursor->addMonth()->startOfMonth();
+        }
+
+        return $periods;
+    }
+
+    protected function cutoffKeyForPeriod(CarbonImmutable $startDate, CarbonImmutable $endDate): string
+    {
+        if ($startDate->day === 1 && $endDate->day === 15) {
+            return 'first_half';
+        }
+
+        if ($startDate->day === 16 && $endDate->isSameDay($endDate->endOfMonth())) {
+            return 'second_half';
+        }
+
+        return 'custom';
     }
 }

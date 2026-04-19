@@ -4,7 +4,12 @@ export interface HolidayEntry {
     id: number;
     date: string;
     name: string;
-    holiday_type: "regular_holiday" | "special_non_working_holiday" | "special_working_holiday";
+    holiday_type:
+        | "regular_holiday"
+        | "special_non_working_holiday"
+        | "special_working_holiday"
+        | "company_holiday"
+        | "company_event";
     holiday_type_label: string;
     description: string | null;
 }
@@ -57,7 +62,12 @@ export interface WorkCalendarUpdatePayload {
 export interface HolidayPayload {
     date: string;
     name: string;
-    holiday_type: "regular_holiday" | "special_non_working_holiday" | "special_working_holiday";
+    holiday_type:
+        | "regular_holiday"
+        | "special_non_working_holiday"
+        | "special_working_holiday"
+        | "company_holiday"
+        | "company_event";
     description?: string;
 }
 

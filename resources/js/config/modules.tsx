@@ -29,6 +29,7 @@ export const MODULE_STORAGE_KEY = "emone.active-module";
 export type ModuleId =
     | "portal"
     | "hris"
+    | "attendance-management"
     | "payroll"
     | "onboarding"
     | "offboarding"
@@ -64,6 +65,7 @@ export const moduleConfigs: ModuleConfig[] = [
         navigation: [
             { label: "Dashboard", href: "/portal", icon: LayoutDashboard },
             { label: "Attendance", href: "/portal/attendance", icon: Clock3 },
+            { label: "DTR", href: "/portal/dtr", icon: FileSpreadsheet },
             { label: "Schedule", href: "/portal/schedule", icon: CalendarDays },
             { label: "Payslips", href: "/portal/payslips", icon: Receipt },
             {
@@ -93,9 +95,7 @@ export const moduleConfigs: ModuleConfig[] = [
         matches: ["/hris"],
         navigation: [
             { label: "Employees", href: "/hris/employees", icon: Users },
-            { label: "Time keeping", href: "/hris/time-keeping", icon: Clock3 },
             { label: "Calendar", href: "/hris/calendar", icon: CalendarDays },
-            { label: "Schedules", href: "/hris/schedules", icon: ClipboardList },
             { label: "Leave Types", href: "/hris/leaves", icon: CalendarDays },
             {
                 label: "Departments",
@@ -107,6 +107,32 @@ export const moduleConfigs: ModuleConfig[] = [
                 label: "Positions",
                 href: "/hris/positions",
                 icon: BriefcaseBusiness,
+            },
+        ],
+    },
+    {
+        id: "attendance-management",
+        label: "Attendance Management",
+        description:
+            "Dedicated attendance operations workspace for DTR generation, employee attendance logs, and realtime delivery.",
+        icon: Clock3,
+        defaultRoute: "/attendance-management",
+        matches: ["/attendance-management"],
+        navigation: [
+            {
+                label: "Dashboard",
+                href: "/attendance-management",
+                icon: Clock3,
+            },
+            {
+                label: "Schedules",
+                href: "/attendance-management/schedules",
+                icon: ClipboardList,
+            },
+            {
+                label: "Attendance Logs",
+                href: "/attendance-management/logs",
+                icon: ClipboardList,
             },
         ],
     },

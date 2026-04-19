@@ -3,9 +3,11 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
         "dev": "vite",
-        "start": "concurrently -n backend,queue,reverb,vite -c green,magenta,cyan,blue \"php artisan serve --port=1620\" \"php artisan queue:work\" \"php artisan reverb:start --host=0.0.0.0 --port=8080\" \"npm run dev\""
+        "start": "concurrently -k -n server,reverb,vite -c green,cyan,blue \"npm run backend\" \"npm run reverb\" \"npm run vite\"",
+        "backend": "php artisan serve --port=1620",
+        "reverb": "php artisan reverb:start --host=0.0.0.0 --port=8080",
+        "vite": "npm run dev"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

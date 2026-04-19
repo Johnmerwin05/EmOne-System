@@ -1,7 +1,6 @@
 // @ts-nocheck
-import { Download, Eye, Printer, RefreshCcw } from "lucide-react";
+import { Eye, Printer, RefreshCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import generatePDF, { Margin, Resolution } from "react-to-pdf";
 import { useReactToPrint } from "react-to-print";
 
 import {
@@ -73,7 +72,6 @@ export function PortalDtrReportPanel({ reportOptions, activity }) {
     const [previewOpen, setPreviewOpen] = useState(false);
     const [generatingReport, setGeneratingReport] = useState(false);
     const [printingDtr, setPrintingDtr] = useState(false);
-    const [downloadingPdf, setDownloadingPdf] = useState(false);
     const systemSettings = useSystemSettings();
     const reportRef = useRef<HTMLDivElement | null>(null);
     const modalReportRef = useRef<HTMLDivElement | null>(null);
@@ -243,47 +241,6 @@ export function PortalDtrReportPanel({ reportOptions, activity }) {
             toast.error("Print failed", {
                 description: "The DTR could not be opened in the print dialog.",
             });
-        }
-    }
-
-    async function handleDownloadPdf() {
-        if (
-            !modalReportRef.current ||
-            !previewState?.report?.employees?.length
-        ) {
-            return;
-        }
-
-        try {
-            setDownloadingPdf(true);
-            await generatePDF(modalReportRef, {
-                filename: buildPdfFilename(previewState.report),
-                method: "save",
-                resolution: Resolution.MEDIUM,
-                page: {
-                    margin: Margin.NONE,
-                    format: "A4",
-                    orientation: "landscape",
-                },
-                canvas: {
-                    mimeType: "image/jpeg",
-                    qualityRatio: 1,
-                },
-                overrides: {
-                    pdf: {
-                        compress: true,
-                    },
-                    canvas: {
-                        useCORS: true,
-                    },
-                },
-            });
-        } catch {
-            toast.error("PDF export failed", {
-                description: "The DTR PDF could not be generated.",
-            });
-        } finally {
-            setDownloadingPdf(false);
         }
     }
 
@@ -601,21 +558,6 @@ export function PortalDtrReportPanel({ reportOptions, activity }) {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    onClick={() => void handleDownloadPdf()}
-                                    disabled={
-                                        !previewState?.report?.employees?.length ||
-                                        downloadingPdf
-                                    }
-                                    className="h-10 px-4 rounded-2xl border-slate-200/70 bg-white/90 text-slate-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-                                >
-                                    <Download />
-                                    {downloadingPdf
-                                        ? "Generating..."
-                                        : "Download PDF"}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
                                     onClick={handlePrintDtr}
                                     disabled={
                                         !previewState?.report?.employees?.length
@@ -672,7 +614,7 @@ function buildHistoryEntry(report) {
     };
 }
 
-function buildPdfFilename(report) {
+function buildPrintDocumentTitle(report) {
     const startDate = report?.period?.start_date ?? "start";
     const endDate = report?.period?.end_date ?? "end";
     const employeeLabel =
@@ -682,11 +624,7 @@ function buildPdfFilename(report) {
               "employee"
             : `${report?.employees?.length ?? 0}-employees`;
 
-    return `dtr-${employeeLabel}-${startDate}-to-${endDate}.pdf`;
-}
-
-function buildPrintDocumentTitle(report) {
-    return buildPdfFilename(report).replace(/\.pdf$/i, "");
+    return `dtr-${employeeLabel}-${startDate}-to-${endDate}`;
 }
 
 function buildEffectiveReportFilters(filters, reportRange) {

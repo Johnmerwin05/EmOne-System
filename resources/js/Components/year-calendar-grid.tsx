@@ -80,7 +80,7 @@ export function YearCalendarGrid({
     }
 
     return (
-        <section className="p-4 border shadow-xl rounded-3xl border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-white/5 sm:p-5">
+        <section className="p-4 border rounded-3xl border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-white/5 sm:p-5">
             <div className="flex flex-col gap-4 mb-5 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <h3 className="text-lg font-semibold text-slate-950 dark:text-white">
@@ -142,6 +142,8 @@ export function YearCalendarGrid({
                 <LegendChip tone="rose" label="Regular Holiday" />
                 <LegendChip tone="amber" label="Special Non-Working Holiday" />
                 <LegendChip tone="violet" label="Special Working Holiday" />
+                <LegendChip tone="fuchsia" label="Company Holiday" />
+                <LegendChip tone="teal" label="Company Event" />
                 <LegendChip tone="sky" label="Current day" />
             </div>
 
@@ -192,9 +194,13 @@ export function YearCalendarGrid({
                         : holidayType === "regular_holiday"
                           ? "border-rose-300/40 bg-rose-500/10 text-rose-700 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-200"
                           : holidayType === "special_non_working_holiday"
-                            ? "border-amber-300/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-100"
+                          ? "border-amber-300/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-100"
                             : holidayType === "special_working_holiday"
                               ? "border-violet-300/40 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-200"
+                              : holidayType === "company_holiday"
+                                ? "border-fuchsia-300/40 bg-fuchsia-500/10 text-fuchsia-700 dark:border-fuchsia-400/20 dark:bg-fuchsia-500/10 dark:text-fuchsia-200"
+                                : holidayType === "company_event"
+                                  ? "border-teal-300/40 bg-teal-500/10 text-teal-700 dark:border-teal-400/20 dark:bg-teal-500/10 dark:text-teal-100"
                               : isWeekend
                                 ? "border-slate-300/80 bg-slate-100/90 text-slate-600 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-300"
                                 : day.is_working_day
@@ -266,7 +272,15 @@ function LegendChip({
     tone,
     label,
 }: {
-    tone: "emerald" | "slate" | "rose" | "amber" | "violet" | "sky";
+    tone:
+        | "emerald"
+        | "slate"
+        | "rose"
+        | "amber"
+        | "violet"
+        | "fuchsia"
+        | "teal"
+        | "sky";
     label: string;
 }) {
     const styles = {
@@ -276,6 +290,9 @@ function LegendChip({
         rose: "border-rose-300/40 bg-rose-500/10 text-rose-700 dark:border-rose-400/20 dark:text-rose-200",
         amber: "border-amber-300/40 bg-amber-500/10 text-amber-800 dark:border-amber-400/20 dark:text-amber-100",
         violet: "border-violet-300/40 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:text-violet-200",
+        fuchsia:
+            "border-fuchsia-300/40 bg-fuchsia-500/10 text-fuchsia-700 dark:border-fuchsia-400/20 dark:text-fuchsia-200",
+        teal: "border-teal-300/40 bg-teal-500/10 text-teal-700 dark:border-teal-400/20 dark:text-teal-100",
         sky: "border-sky-300/40 bg-sky-500/10 text-sky-700 ring-2 ring-sky-400 ring-offset-2 ring-offset-white dark:border-sky-400/20 dark:text-sky-200 dark:ring-offset-slate-950",
     };
 

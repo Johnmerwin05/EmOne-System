@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             PositionSeeder::class,
             EmployeeSeeder::class,
             LeaveTypeSeeder::class,
+            EmployeeDtrTestSeeder::class,
         ]);
     }
 }

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Services\LeaveRequestService;
+use App\Services\PortalApprovalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PortalApprovalController extends Controller
 {
-    public function __construct(protected LeaveRequestService $leaveRequestService) {}
+    public function __construct(protected PortalApprovalService $portalApprovalService) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -21,7 +21,7 @@ class PortalApprovalController extends Controller
         $perPage = max(5, min(50, (int) $request->integer('per_page', 10)));
         $page = max(1, (int) $request->integer('page', 1));
 
-        $payload = $this->leaveRequestService->listApprovalsForUser($request->user(), $filters, $perPage, $page);
+        $payload = $this->portalApprovalService->listForUser($request->user(), $filters, $perPage, $page);
 
         return response()->json([
             'message' => 'Approval requests fetched successfully.',

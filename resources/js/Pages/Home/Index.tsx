@@ -13,8 +13,24 @@ import { cn } from "@/lib/utils";
 
 export default function HomeIndex() {
     const { props } = usePage();
+    const roleNames = (props.auth?.user?.roles ?? []).map((role) => role.name);
     const [selectedModule, setSelectedModule] = React.useState(() =>
         getStoredModuleId(),
+    );
+    const visibleModules = React.useMemo(
+        () =>
+            moduleConfigs.filter((module) => {
+                if (module.id !== "attendance-management") {
+                    return true;
+                }
+
+                return (
+                    roleNames.includes("Admin") ||
+                    roleNames.includes("System Admin") ||
+                    roleNames.includes("Timekeeper")
+                );
+            }),
+        [roleNames],
     );
 
     return (
@@ -78,7 +94,7 @@ export default function HomeIndex() {
                                             Current preference
                                         </p>
                                         <p className="mt-3 text-2xl font-semibold text-foreground">
-                                            {moduleConfigs.find(
+                                            {visibleModules.find(
                                                 (module) =>
                                                     module.id ===
                                                     selectedModule,
@@ -94,7 +110,7 @@ export default function HomeIndex() {
                             </section>
 
                             <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {moduleConfigs.map((module) => {
+                                {visibleModules.map((module) => {
                                     const Icon = module.icon;
                                     const isSelected =
                                         selectedModule === module.id;

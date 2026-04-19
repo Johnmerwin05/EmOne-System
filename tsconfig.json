@@ -12,15 +12,12 @@
         "allowSyntheticDefaultImports": true,
         "resolveJsonModule": true,
         "skipLibCheck": true,
+        "ignoreDeprecations": "6.0",
         "baseUrl": ".",
         "paths": {
-            "@/*": [
-                "resources/js/*"
-            ]
+            "@/*": ["resources/js/*"]
         },
-        "types": [
-            "vite/client"
-        ]
+        "types": ["vite/client"]
     },
     "include": [
         "resources/js/**/*.ts",

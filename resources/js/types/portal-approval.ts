@@ -1,5 +1,8 @@
 import type { ApiCollectionResponse } from "./api";
 import type { LeaveRequest } from "./leave-request";
+import type { OvertimeRequest } from "./overtime-request";
+
+export type ApprovalRequest = LeaveRequest | OvertimeRequest;
 
 export interface PortalApprovalFilterValues {
     search: string;
@@ -22,7 +25,7 @@ export interface PortalApprovalFilterOptions {
 
 export interface PortalApprovalCollectionResponse
     extends ApiCollectionResponse<
-        LeaveRequest,
+        ApprovalRequest,
         PortalApprovalFilterValues,
         PortalApprovalFilterOptions
     > {

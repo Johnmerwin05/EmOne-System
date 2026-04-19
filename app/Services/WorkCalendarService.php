@@ -16,6 +16,8 @@ class WorkCalendarService
         'regular_holiday' => 'Regular Holiday',
         'special_non_working_holiday' => 'Special Non-Working Holiday',
         'special_working_holiday' => 'Special Working Holiday',
+        'company_holiday' => 'Company Holiday',
+        'company_event' => 'Company Event',
     ];
 
     public function ensureYear(int $year): WorkCalendar
@@ -245,6 +247,6 @@ class WorkCalendarService
 
     public function holidayTypeIsWorkingDay(string $holidayType): bool
     {
-        return $holidayType === 'special_working_holiday';
+        return in_array($holidayType, ['special_working_holiday', 'company_event'], true);
     }
 }

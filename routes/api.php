@@ -1,14 +1,17 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AttendanceManagementController;
 use App\Http\Controllers\Api\AttendanceReportController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\LeaveTypeController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OvertimeRequestController;
 use App\Http\Controllers\Api\PositionController;
 use App\Http\Controllers\Api\PortalApprovalController;
+use App\Http\Controllers\Api\PortalAttendanceReportController;
 use App\Http\Controllers\Api\PortalScheduleController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\ScheduleAssignmentController;
@@ -31,9 +34,18 @@ Route::middleware(['web', 'auth'])
     ->group(function () {
         Route::get('users/username-availability', [UserController::class, 'usernameAvailability'])->name('users.username-availability');
         Route::get('portal/approvals', [PortalApprovalController::class, 'index'])->name('portal.approvals.index');
+        Route::get('portal/attendance/reports', [PortalAttendanceReportController::class, 'index'])->name('portal.attendance.reports.index');
+        Route::get('portal/attendance/reports/{generatedDtrReport}', [PortalAttendanceReportController::class, 'show'])->name('portal.attendance.reports.show');
         Route::get('portal/schedules', [PortalScheduleController::class, 'show'])->name('portal.schedules.show');
         Route::get('attendance-reports/dtr', AttendanceReportController::class)->name('attendance-reports.dtr');
+        Route::get('attendance-management/logs', [AttendanceManagementController::class, 'logs'])->name('attendance-management.logs.index');
+        Route::get('attendance-management/dtr-progress', [AttendanceManagementController::class, 'progress'])->name('attendance-management.dtr-progress.show');
+        Route::put('attendance-management/logs/{attendanceLog}', [AttendanceManagementController::class, 'updateLog'])->name('attendance-management.logs.update');
+        Route::post('attendance-management/dtr-reports', [AttendanceManagementController::class, 'generate'])->name('attendance-management.dtr-reports.store');
+        Route::get('attendance-management/dtr-reports/{generatedDtrReport}', [AttendanceManagementController::class, 'showReport'])->name('attendance-management.dtr-reports.show');
+        Route::post('attendance-management/dtr-reports/{generatedDtrReport}/recalculate', [AttendanceManagementController::class, 'recalculate'])->name('attendance-management.dtr-reports.recalculate');
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.mark-read');
         Route::post('notifications/mark-all-read', [NotificationController::class, 'markAllRead'])->name('notifications.mark-all-read');
         Route::get('system-settings', [SystemSettingController::class, 'show'])->name('system-settings.show');
         Route::put('system-settings', [SystemSettingController::class, 'update'])->name('system-settings.update');
@@ -47,6 +59,10 @@ Route::middleware(['web', 'auth'])
         Route::post('leave-requests/{leaveRequest}/decision', [LeaveRequestController::class, 'decide'])->name('leave-requests.decision');
         Route::apiResource('leave-requests', LeaveRequestController::class)->parameters([
             'leave-requests' => 'leaveRequest',
+        ]);
+        Route::post('overtime-requests/{overtimeRequest}/decision', [OvertimeRequestController::class, 'decide'])->name('overtime-requests.decision');
+        Route::apiResource('overtime-requests', OvertimeRequestController::class)->parameters([
+            'overtime-requests' => 'overtimeRequest',
         ]);
         Route::apiResource('leave-types', LeaveTypeController::class)->parameters([
             'leave-types' => 'leaveType',

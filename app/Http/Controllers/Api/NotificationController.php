@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\RealtimePublisher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 
 class NotificationController extends Controller
 {
@@ -45,6 +46,22 @@ class NotificationController extends Controller
 
         return response()->json([
             'message' => 'Notifications marked as read.',
+        ]);
+    }
+
+    public function markRead(Request $request, string $notification): JsonResponse
+    {
+        $user = $request->user();
+        /** @var DatabaseNotification $notificationModel */
+        $notificationModel = $user->notifications()->whereKey($notification)->firstOrFail();
+
+        if (! $notificationModel->read_at) {
+            $notificationModel->markAsRead();
+            $this->realtimePublisher->broadcastNotifications($user);
+        }
+
+        return response()->json([
+            'message' => 'Notification marked as read.',
         ]);
     }
 }

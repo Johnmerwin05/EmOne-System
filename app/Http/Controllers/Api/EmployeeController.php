@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
 use App\Http\Resources\EmployeeResource;
+use App\Services\AttendanceManagementService;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
@@ -21,6 +22,8 @@ use Spatie\Permission\Models\Role;
 
 class EmployeeController extends Controller
 {
+    public function __construct(protected AttendanceManagementService $attendanceManagementService) {}
+
     public function index(Request $request): JsonResponse
     {
         $filters = [
@@ -152,6 +155,7 @@ class EmployeeController extends Controller
     {
         Cache::add('employees:index:version', 1, now()->addDay());
         Cache::increment('employees:index:version');
+        $this->attendanceManagementService->bumpManagementOptionsVersion();
     }
 
     protected function syncLinkedAccount(Employee $employee, array $validated): void

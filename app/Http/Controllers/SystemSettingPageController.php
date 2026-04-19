@@ -20,6 +20,7 @@ class SystemSettingPageController extends Controller
                 'company_address' => $settings->company_address,
                 'company_email' => $settings->company_email,
                 'company_phone' => $settings->company_phone,
+                'holiday_pay_rules' => $settings->holiday_pay_rules ?? SystemSetting::defaultHolidayPayRules(),
             ],
             'timezoneOptions' => SystemTimezone::options(),
         ]);

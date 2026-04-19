@@ -75,6 +75,11 @@ class User extends Authenticatable
         return $this->hasRole('Supervisor');
     }
 
+    public function isTimekeeper(): bool
+    {
+        return $this->hasRole('Timekeeper');
+    }
+
     public function canManageWorkCalendar(): bool
     {
         return $this->hasAnyRoleName(['HR Officer', 'Admin', 'System Admin']);
@@ -88,5 +93,10 @@ class User extends Authenticatable
     public function canAccessScheduleManagement(): bool
     {
         return $this->canManageWorkCalendar() || $this->canAssignWorkSchedules();
+    }
+
+    public function canAccessAttendanceManagement(): bool
+    {
+        return $this->isTimekeeper() || $this->isAdminLike();
     }
 }

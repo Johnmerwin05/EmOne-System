@@ -28,7 +28,7 @@ const sheetClassName =
     "mx-auto flex h-[794px] min-h-[814px] w-[1123px] min-w-[1123px] max-w-[1123px] flex-col overflow-hidden border border-slate-200 bg-white px-8 py-6 text-slate-900 shadow-[0_24px_70px_rgba(15,23,42,0.12)] [break-inside:avoid] print:m-0 print:h-[210mm] print:min-h-[210mm] print:w-[297mm] print:min-w-0 print:max-w-[297mm] print:overflow-hidden print:rounded-none print:border-none print:px-[10mm] print:py-[10mm] print:shadow-none print:[page-break-after:always] print:[break-inside:avoid]";
 
 const smallLabelClassName =
-    "text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 print:text-[6pt]";
+    "text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 print:text-[6pt] print:pb-2";
 
 const metaLabelClassName =
     "text-[9px] font-medium uppercase tracking-[0.14em] text-slate-500 print:text-[7pt]";
@@ -43,11 +43,12 @@ const tableCellClassName =
     "border-b border-slate-200 px-2.5 py-[7px] text-[10.5px] leading-[1.2] text-slate-700 print:px-[5pt] print:text-[7pt]";
 
 const legendCardClassName =
-    "rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 print:rounded-[8pt] print:px-[5pt] print:pb-[2pt]";
+    "rounded-2xl px-3 py-2 print:rounded-[8pt] print:px-[5pt] print:pb-[2pt]";
 
 const signatureBlockClassName =
     "flex w-full max-w-[220px] min-w-0 flex-col items-center justify-end print:max-w-[150pt]";
 const LEAVE_EQUIVALENT_MINUTES = 8 * 60;
+const FIXED_HOLIDAY_WORKED_MINUTES = 8 * 60;
 
 export function DtrReportPreview({ report, company, timezone = "UTC" }) {
     if (!report?.employees?.length) {
@@ -134,61 +135,67 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                                 <thead>
                                     <tr>
                                         <th
-                                            style={{ width: "10%" }}
+                                            style={{ width: "9%" }}
                                             className={tableHeaderClassName}
                                         >
                                             Date
                                         </th>
                                         <th
-                                            style={{ width: "6%" }}
+                                            style={{ width: "5%" }}
                                             className={tableHeaderClassName}
                                         >
                                             Day
                                         </th>
                                         <th
-                                            style={{ width: "14%" }}
+                                            style={{ width: "13%" }}
                                             className={tableHeaderClassName}
                                         >
                                             Schedule
                                         </th>
                                         <th
-                                            style={{ width: "8%" }}
+                                            style={{ width: "7%" }}
                                             className={`${tableHeaderClassName} text-center`}
                                         >
                                             In
                                         </th>
                                         <th
-                                            style={{ width: "8%" }}
+                                            style={{ width: "7%" }}
                                             className={`${tableHeaderClassName} text-center`}
                                         >
                                             Out
                                         </th>
                                         <th
-                                            style={{ width: "12%" }}
+                                            style={{ width: "10%" }}
                                             className={tableHeaderClassName}
                                         >
                                             Leave
                                         </th>
                                         <th
-                                            style={{ width: "10%" }}
+                                            style={{ width: "9%" }}
                                             className={`${tableHeaderClassName} text-right`}
                                         >
                                             Worked Hrs
                                         </th>
                                         <th
-                                            style={{ width: "8%" }}
+                                            style={{ width: "10%" }}
+                                            className={`${tableHeaderClassName} text-right`}
+                                        >
+                                            Holiday Hrs
+                                        </th>
+                                        <th
+                                            style={{ width: "6%" }}
                                             className={`${tableHeaderClassName} text-right`}
                                         >
                                             Late
                                         </th>
                                         <th
-                                            style={{ width: "8%" }}
+                                            style={{ width: "6%" }}
                                             className={`${tableHeaderClassName} text-right`}
                                         >
                                             OT
                                         </th>
                                         <th
-                                            style={{ width: "16%" }}
+                                            style={{ width: "18%" }}
                                             className={tableHeaderClassName}
                                         >
                                             Code
@@ -234,6 +241,13 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                                                 {formatWorkedHoursValue(row)}
                                             </td>
                                             <td
+                                                className={`${tableCellClassName} text-right font-semibold text-slate-900`}
+                                            >
+                                                {formatHolidayWorkedHoursValue(
+                                                    row,
+                                                )}
+                                            </td>
+                                            <td
                                                 className={`${tableCellClassName} text-right`}
                                             >
                                                 {formatHoursValue(
@@ -248,9 +262,7 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                                                 )}
                                             </td>
                                             <td className={tableCellClassName}>
-                                                {renderAnnotationBadges(
-                                                    row,
-                                                )}
+                                                {renderAnnotationBadges(row)}
                                             </td>
                                         </tr>
                                     ))}
@@ -261,13 +273,22 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                                             colSpan={6}
                                             className={`${tableCellClassName} border-b-0 text-right font-semibold uppercase tracking-[0.08em] text-slate-600`}
                                         >
-                                            Total Worked Hours
+                                            Total Hours
                                         </td>
                                         <td
                                             className={`${tableCellClassName} border-b-0 text-right text-[11px] font-bold text-slate-950 print:text-[7.4pt]`}
                                         >
                                             {formatWorkedHoursMinutes(
                                                 sumWorkedMinutes(item.rows),
+                                            )}
+                                        </td>
+                                        <td
+                                            className={`${tableCellClassName} border-b-0 text-right text-[11px] font-bold text-slate-950 print:text-[7.4pt]`}
+                                        >
+                                            {formatWorkedHoursMinutes(
+                                                sumHolidayWorkedMinutes(
+                                                    item.rows,
+                                                ),
                                             )}
                                         </td>
                                         <td
@@ -303,7 +324,7 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                         <LegendCard items={buildLegendItems(report.legend)} />
                     </section>
 
-                    <section className="mt-auto flex justify-center pt-2 pb-1 print:pt-[8pt] print:pb-0">
+                    {/* <section className="mt-auto flex justify-center pt-2 pb-1 print:pt-[8pt] print:pb-0">
                         <div className="grid w-full max-w-[500px] grid-cols-2 gap-8 print:max-w-[360pt] print:gap-[24pt]">
                             <SignatureBlock
                                 label="Employee Signature"
@@ -314,7 +335,7 @@ export function DtrReportPreview({ report, company, timezone = "UTC" }) {
                                 value="Supervisor / Manager / HR"
                             />
                         </div>
-                    </section>
+                    </section> */}
                 </article>
             ))}
         </div>
@@ -334,16 +355,16 @@ function LegendCard({ items }) {
     return (
         <div className={legendCardClassName}>
             <p className={smallLabelClassName}>Legend</p>
-            <div className="mt-1.5 grid grid-cols-6 gap-x-3 gap-y-1.5 print:mt-[1pt] print:gap-x-[6pt] print:gap-y-[3pt]">
+            <div className="mt-1.5 grid grid-cols-4 gap-x-3 gap-y-1.5 print:mt-[1pt] print:gap-x-[6pt] print:gap-y-[3pt]">
                 {items.length ? (
                     items.map((item) => (
                         <div
                             key={`${item.code}-${item.label}`}
-                            className="flex items-center gap-1.5 pb-0.5 text-[9px] leading-[1.1] text-slate-700 last:border-b-0 last:pb-0 print:gap-[3pt] print:pb-0 print:text-[5.5pt] print:leading-[1.02]"
+                            className="flex items-start gap-1.5 text-[9px] leading-[1.1] text-slate-700 last:border-b-0 last:pb-0 print:gap-[3pt] print:pb-1 print:text-[5.5pt] print:leading-[1.02]"
                         >
                             <LegendBadge item={item} />
                             <span className="flex-1 min-w-0 text-slate-700">
-                                {item.label}
+                                {item.label || item.description || "-"}
                             </span>
                         </div>
                     ))
@@ -403,41 +424,33 @@ function formatClockTime(value, timezone) {
 }
 
 function formatHoursValue(value) {
-    if (value === null || value === undefined) {
+    if (value === null || value === undefined || value === "") {
         return "-";
     }
 
-    return formatMinutes(value);
+    return formatPointMinutes(value);
 }
 
 function formatLeaveValue(leave) {
-    if (!leave?.code && !leave?.label) {
+    if (!leave?.code) {
         return <span className="text-slate-500">-</span>;
     }
 
     return (
-        <div
-            className="font-medium truncate text-slate-900"
-            title={leave.label}
-        >
-            {leave.code || leave.label}
-        </div>
+        <div className="font-medium truncate text-slate-900">{leave.code}</div>
     );
 }
 
 function renderAnnotationBadges(row) {
     const uniqueItems = buildRowAnnotationItems(row)
-        .filter((item) => item?.label && !isLeaveLegendItem(item))
+        .filter((item) => item?.code && !isLeaveLegendItem(item))
+        .filter((item) => `${item?.code || ""}`.toUpperCase() !== "OT")
         .filter((item, index, items) => {
-            const key = `${item.code || item.label}::${item.label}`;
+            const key = `${item.code}`;
 
             return (
                 index ===
-                items.findIndex(
-                    (candidate) =>
-                        `${candidate.code || candidate.label}::${candidate.label}` ===
-                        key,
-                )
+                items.findIndex((candidate) => `${candidate.code}` === key)
             );
         });
 
@@ -473,9 +486,9 @@ function buildLegendItems(legend) {
     }
 
     return items
-        .filter((item) => item?.code && item?.label)
+        .filter((item) => item?.code)
         .filter((item) => {
-            const key = `${item.code}::${item.label}`;
+            const key = `${item.code}`;
 
             if (seen.has(key)) {
                 return false;
@@ -484,22 +497,15 @@ function buildLegendItems(legend) {
             seen.add(key);
             return true;
         })
-        .sort((left, right) => {
-            const leftIsLeave = isLeaveLegendItem(left);
-            const rightIsLeave = isLeaveLegendItem(right);
-
-            if (leftIsLeave !== rightIsLeave) {
-                return leftIsLeave ? -1 : 1;
-            }
-
-            return `${left.label}`.localeCompare(`${right.label}`);
-        });
+        .sort((left, right) => `${left.code}`.localeCompare(`${right.code}`));
 }
 
 function buildRowAnnotationItems(row) {
     const items = Array.isArray(row?.annotations) ? [...row.annotations] : [];
     const hasAttendance = Boolean(row?.clock_in_at || row?.clock_out_at);
-    const hasSchedule = Boolean(row?.schedule?.time_in || row?.schedule?.time_out);
+    const hasSchedule = Boolean(
+        row?.schedule?.time_in || row?.schedule?.time_out,
+    );
 
     if (
         hasAttendance &&
@@ -530,9 +536,34 @@ function sumMinutes(rows, field) {
     );
 }
 
+function sumHolidayWorkedMinutes(rows) {
+    return (rows || []).reduce(
+        (sum, row) =>
+            sum + Math.max(Number(row?.holiday_actual_worked_minutes) || 0, 0),
+        0,
+    );
+}
+
 function resolveWorkedMinutes(row) {
+    if (usesFixedHolidayWorkedHours(row)) {
+        return FIXED_HOLIDAY_WORKED_MINUTES;
+    }
+
     if (row?.leave) {
-        return LEAVE_EQUIVALENT_MINUTES;
+        const leaveMinutes = Math.max(
+            Number(row?.leave?.minutes ?? LEAVE_EQUIVALENT_MINUTES) || 0,
+            0,
+        );
+        const actualMinutes =
+            row?.worked_minutes !== null && row?.worked_minutes !== undefined
+                ? Math.max(Number(row.worked_minutes) || 0, 0)
+                : null;
+
+        if (actualMinutes !== null && actualMinutes > 0) {
+            return actualMinutes + (row?.leave?.is_partial ? leaveMinutes : 0);
+        }
+
+        return leaveMinutes;
     }
 
     if (row?.worked_minutes !== null && row?.worked_minutes !== undefined) {
@@ -574,12 +605,24 @@ function formatWorkedHoursValue(row) {
     return formatWorkedHoursMinutes(resolveWorkedMinutes(row));
 }
 
+function formatHolidayWorkedHoursValue(row) {
+    return formatWorkedHoursMinutes(row?.holiday_actual_worked_minutes);
+}
+
+function usesFixedHolidayWorkedHours(row) {
+    return [
+        "regular_holiday",
+        "special_non_working_holiday",
+        "company_holiday",
+    ].includes(`${row?.day_classification || ""}`);
+}
+
 function formatWorkedHoursMinutes(minutes) {
-    if (minutes === null || minutes === undefined) {
+    if (minutes === null || minutes === undefined || minutes === "") {
         return "-";
     }
 
-    return (minutes / 60).toFixed(2);
+    return formatPointMinutes(minutes);
 }
 
 function isLeaveLegendItem(item) {
@@ -598,9 +641,7 @@ function isLeaveLegendItem(item) {
 
 function LegendBadge({ item, compact = false }) {
     const variant = getBadgeVariant(item);
-    const badgeLabel = compact
-        ? item?.code || item?.label || "-"
-        : item?.code || item?.label || "-";
+    const badgeLabel = item?.code || "-";
 
     return (
         <Badge
@@ -633,6 +674,34 @@ function getBadgeVariant(item) {
         return "warning";
     }
 
+    if (tone.includes("holiday-regular") || code === "rh") {
+        return "destructive";
+    }
+
+    if (tone.includes("holiday-special") || code === "snwh") {
+        return "warning";
+    }
+
+    if (tone.includes("holiday-working") || code === "swh") {
+        return "secondary";
+    }
+
+    if (tone.includes("working-day") || code === "rwd") {
+        return "success";
+    }
+
+    if (tone.includes("weekend") || code === "we") {
+        return "outline";
+    }
+
+    if (tone.includes("company-holiday") || code === "ch") {
+        return "destructive";
+    }
+
+    if (tone.includes("company-event") || code === "ce") {
+        return "secondary";
+    }
+
     if (tone.includes("overtime") || code.includes("ot")) {
         return "secondary";
     }
@@ -642,4 +711,21 @@ function getBadgeVariant(item) {
     }
 
     return "default";
+}
+
+function formatPointMinutes(minutes) {
+    const numericMinutes = Number(minutes);
+
+    if (!Number.isFinite(numericMinutes) || numericMinutes <= 0) {
+        return "-";
+    }
+
+    return formatTruncatedPointValue(numericMinutes / 60);
+}
+
+function formatTruncatedPointValue(value) {
+    const factor = 100;
+    const truncated = Math.trunc(value * factor) / factor;
+
+    return truncated.toFixed(2);
 }

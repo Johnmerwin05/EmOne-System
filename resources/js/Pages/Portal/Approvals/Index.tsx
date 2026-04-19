@@ -49,6 +49,7 @@ import { buildPagination } from "@/lib/pagination";
 import { useUserRealtime } from "@/lib/realtime";
 import { toast } from "@/lib/toast";
 import { decideLeaveRequest } from "@/services/leave-requests";
+import { decideOvertimeRequest } from "@/services/overtime-requests";
 import { fetchPortalApprovals } from "@/services/portal-approvals";
 import type { PaginationMeta } from "@/types/pagination";
 import type {
@@ -56,7 +57,7 @@ import type {
     PortalApprovalFilterValues,
     PortalApprovalListParams,
 } from "@/types/portal-approval";
-import type { LeaveRequest } from "@/types/leave-request";
+import type { ApprovalRequest } from "@/types/portal-approval";
 
 import {
     ApprovalFilters,
@@ -113,7 +114,7 @@ const initialResponseState: Pick<
 };
 
 export default function PortalApprovalsIndex({ initialData = null }) {
-    const [items, setItems] = useState<LeaveRequest[]>(initialData?.data ?? []);
+    const [items, setItems] = useState<ApprovalRequest[]>(initialData?.data ?? []);
     const [filters, setFilters] = useState<PortalApprovalFilterValues>(
         initialData?.filters ?? initialFilters,
     );
@@ -134,7 +135,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
     const [loading, setLoading] = useState(!initialData);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
-    const [decisionItem, setDecisionItem] = useState<LeaveRequest | null>(null);
+    const [decisionItem, setDecisionItem] = useState<ApprovalRequest | null>(null);
     const [decisionType, setDecisionType] = useState<"approve" | "reject">(
         "approve",
     );
@@ -287,7 +288,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
     };
 
     const updateItemLocally = (
-        target: LeaveRequest,
+        target: ApprovalRequest,
         status: "Approved" | "Rejected",
     ) => {
         setItems((current) =>
@@ -347,7 +348,9 @@ export default function PortalApprovalsIndex({ initialData = null }) {
         try {
             setProcessingId(target.id);
             await toast.promise(
-                decideLeaveRequest(target.id, { decision: decisionType }),
+                target.request_type === "overtime"
+                    ? decideOvertimeRequest(target.id, { decision: decisionType })
+                    : decideLeaveRequest(target.id, { decision: decisionType }),
                 {
                     loading: {
                         title:
@@ -382,7 +385,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
 
     const requestTypeSummary = useMemo(() => {
         if (responseState.sources.overtime_enabled) {
-            return "Leave and overtime requests are synced into this queue.";
+            return "Leave and OT requests are synced into this queue.";
         }
 
         return "Leave requests are live now. Overtime requests will appear here once the OT workflow is connected.";
@@ -571,20 +574,25 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                                             <div className="mt-1">
                                                 {item.leave_type}
                                             </div>
+                                            {item.request_type === "overtime" ? (
+                                                <div className="mt-2 text-slate-400">
+                                                    {item.filing_type_label} • {item.requested_hours} hour(s)
+                                                </div>
+                                            ) : null}
                                             <div className="mt-2 text-slate-400">
                                                 {item.reason}
                                             </div>
                                         </TableCell>
                                         <TableCell className="px-4 py-4 text-sm align-top text-slate-700 dark:text-slate-300">
                                             <div>
-                                                {item.start_date} to{" "}
-                                                {item.end_date}
+                                                {item.request_type === "overtime"
+                                                    ? item.overtime_date
+                                                    : `${item.start_date} to ${item.end_date}`}
                                             </div>
                                             <div className="mt-2 text-slate-400">
-                                                {item.number_of_days} day
-                                                {item.number_of_days !== 1
-                                                    ? "s"
-                                                    : ""}
+                                                {item.request_type === "overtime"
+                                                    ? `${item.requested_hours} hour(s) requested`
+                                                    : `${item.number_of_days} day${item.number_of_days !== 1 ? "s" : ""}`}
                                             </div>
                                         </TableCell>
                                         <TableCell className="px-4 py-4 align-top">
@@ -763,7 +771,7 @@ export default function PortalApprovalsIndex({ initialData = null }) {
                           decisionItem.approval_checks
                               ?.has_sufficient_balance === false
                             ? `${decisionItem.approval_checks.balance_message} Available: ${decisionItem.approval_checks.available_balance?.toFixed?.(2) ?? "0.00"} day(s). Required: ${decisionItem.approval_checks.required_balance?.toFixed?.(2) ?? "0.00"} day(s).`
-                            : `${decisionItem.employee.full_name} submitted ${decisionItem.request_type_label || "a request"} for ${decisionItem.start_date} to ${decisionItem.end_date}.`
+                            : `${decisionItem.employee.full_name} submitted ${decisionItem.request_type_label || "a request"} for ${decisionItem.request_type === "overtime" ? decisionItem.overtime_date : `${decisionItem.start_date} to ${decisionItem.end_date}`}.`
                         : ""
                 }
                 confirmText={

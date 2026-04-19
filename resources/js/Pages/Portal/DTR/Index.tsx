@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 
 import { ClockAttendanceWidget } from "@/Components/header-clock-widget";
 import { AttendancePhotoThumbnail } from "@/Components/attendance-photo-thumbnail";
-import { PortalDtrReportPanel } from "@/Components/portal-dtr-report-panel";
+import { GeneratedDtrReportsPanel } from "@/Components/generated-dtr-reports-panel";
 import { Badge } from "@/Components/ui/badge";
 import {
     Card,
@@ -25,6 +25,7 @@ import {
 import { useUserRealtime } from "@/lib/realtime";
 import { formatDateTime, formatMinutes } from "@/lib/utils";
 import { PortalLeaveWorkspaceShell } from "@/Pages/Portal/LeaveRequest/shared";
+import { fetchPortalAttendanceReports } from "@/services/attendance-management";
 
 function statusTone(status?: string) {
     switch (status) {
@@ -41,8 +42,13 @@ function statusTone(status?: string) {
     }
 }
 
-export default function PortalDtrIndex({ activity, reportOptions }) {
+export default function PortalDtrIndex({
+    activity,
+    generatedReports,
+    selectedReportId,
+}) {
     const [liveActivity, setLiveActivity] = useState(activity);
+    const [reports, setReports] = useState(generatedReports ?? []);
     const employee = liveActivity?.employee;
     const clock = liveActivity?.clock;
     const metrics = liveActivity?.metrics;
@@ -54,6 +60,21 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
             if (event.type === "dashboard.activity.updated") {
                 setLiveActivity(event.payload.activity);
             }
+        }, []),
+        true,
+    );
+
+    useUserRealtime(
+        useCallback((event) => {
+            if (event.type !== "portal.attendance.reports.changed") {
+                return;
+            }
+
+            void fetchPortalAttendanceReports({ limit: 8 })
+                .then((response) => {
+                    setReports(response.data);
+                })
+                .catch(() => {});
         }, []),
         true,
     );
@@ -91,11 +112,11 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
 
     return (
         <PortalLeaveWorkspaceShell
-            title="Daily Time Record"
+            title="Attendance"
             description="Review your attendance, manage today’s clock action, and monitor recent activity in one place."
-            breadcrumb={["Portal", "DTR"]}
+            breadcrumb={["Portal", "Attendance"]}
         >
-            <Head title="Daily Time Record" />
+            <Head title="Attendance" />
 
             <Card>
                 <CardHeader className="pb-4">
@@ -104,8 +125,9 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <ClockAttendanceWidget initialClock={clock} />
-                    <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-100">
-                        Time records use a server-side timestamp and the active system timezone to prevent manual manipulation.
+                    <div className="p-4 text-sm border rounded-2xl border-emerald-400/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-100">
+                        Time records use a server-side timestamp and the active
+                        system timezone to prevent manual manipulation.
                     </div>
                 </CardContent>
             </Card>
@@ -118,15 +140,21 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                         <Card key={item.title}>
                             <CardHeader className="pb-3">
                                 <div className="flex items-center justify-between gap-3">
-                                    <CardDescription>{item.title}</CardDescription>
-                                    <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-2 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
-                                        <Icon className="h-4 w-4" />
+                                    <CardDescription>
+                                        {item.title}
+                                    </CardDescription>
+                                    <div className="p-2 border rounded-2xl border-slate-200/70 bg-white/80 text-emerald-600 dark:border-white/10 dark:bg-white/10 dark:text-emerald-300">
+                                        <Icon className="w-4 h-4" />
                                     </div>
                                 </div>
-                                <CardTitle className="text-2xl">{item.value}</CardTitle>
+                                <CardTitle className="text-2xl">
+                                    {item.value}
+                                </CardTitle>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-sm text-slate-600 dark:text-slate-400">{item.description}</p>
+                                <p className="text-sm text-slate-600 dark:text-slate-400">
+                                    {item.description}
+                                </p>
                             </CardContent>
                         </Card>
                     );
@@ -138,12 +166,16 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                     <CardHeader>
                         <CardDescription>Employee snapshot</CardDescription>
                         <CardTitle>
-                            {employee?.full_name ?? activity?.user?.name ?? "Current User"}
+                            {employee?.full_name ??
+                                activity?.user?.name ??
+                                "Current User"}
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-2">
-                        <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
-                            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Profile</p>
+                        <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
+                            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
+                                Profile
+                            </p>
                             <div className="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
                                 <div className="flex items-center justify-between gap-3">
                                     <span>Employee ID</span>
@@ -171,12 +203,20 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                                 </div>
                             </div>
                         </div>
-                        <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
-                            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">Activity</p>
+                        <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
+                            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
+                                Activity
+                            </p>
                             <div className="mt-4 space-y-3 text-sm text-slate-700 dark:text-slate-300">
                                 <div className="flex items-center justify-between gap-3">
                                     <span>Status</span>
-                                    <Badge variant={statusTone(employee?.employment_status) as any}>
+                                    <Badge
+                                        variant={
+                                            statusTone(
+                                                employee?.employment_status,
+                                            ) as any
+                                        }
+                                    >
                                         {employee?.employment_status ?? "N/A"}
                                     </Badge>
                                 </div>
@@ -189,13 +229,19 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                                 <div className="flex items-center justify-between gap-3">
                                     <span>Last clock in</span>
                                     <span className="font-medium text-slate-950 dark:text-white">
-                                        {formatDateTime(clock?.last_clock_in, displayTimezone)}
+                                        {formatDateTime(
+                                            clock?.last_clock_in,
+                                            displayTimezone,
+                                        )}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between gap-3">
                                     <span>Last clock out</span>
                                     <span className="font-medium text-slate-950 dark:text-white">
-                                        {formatDateTime(clock?.last_clock_out, displayTimezone)}
+                                        {formatDateTime(
+                                            clock?.last_clock_out,
+                                            displayTimezone,
+                                        )}
                                     </span>
                                 </div>
                             </div>
@@ -205,11 +251,13 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
 
                 <Card>
                     <CardHeader>
-                        <CardDescription>Live attendance status</CardDescription>
+                        <CardDescription>
+                            Live attendance status
+                        </CardDescription>
                         <CardTitle>Today’s attendance</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                        <div className="flex items-center justify-between gap-3 p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                             <div>
                                 <p className="text-sm font-medium text-slate-950 dark:text-white">
                                     Current status
@@ -218,36 +266,41 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                                     {clock?.status_message}
                                 </p>
                             </div>
-                            <Badge variant={clock?.is_clocked_in ? "success" : "secondary"}>
+                            <Badge
+                                variant={
+                                    clock?.is_clocked_in
+                                        ? "success"
+                                        : "secondary"
+                                }
+                            >
                                 {clock?.status_label}
                             </Badge>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                            <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                     Server time
                                 </p>
                                 <p className="mt-2 text-sm font-medium text-slate-950 dark:text-white">
-                                    {formatDateTime(clock?.server_time, displayTimezone)}
+                                    {formatDateTime(
+                                        clock?.server_time,
+                                        displayTimezone,
+                                    )}
                                 </p>
                             </div>
-                            <div className="rounded-2xl border border-slate-200/70 bg-white/80 p-4 dark:border-white/10 dark:bg-slate-950/40">
+                            <div className="p-4 border rounded-2xl border-slate-200/70 bg-white/80 dark:border-white/10 dark:bg-slate-950/40">
                                 <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
                                     Month activity
                                 </p>
                                 <p className="mt-2 text-sm font-medium text-slate-950 dark:text-white">
-                                    {metrics?.recent_activity_count ?? 0} recent logs tracked
+                                    {metrics?.recent_activity_count ?? 0} recent
+                                    logs tracked
                                 </p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
             </section>
-
-            <PortalDtrReportPanel
-                activity={liveActivity}
-                reportOptions={reportOptions}
-            />
 
             <Card>
                 <CardHeader>
@@ -258,31 +311,56 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                     <Table>
                         <TableHeader>
                             <TableRow className="border-slate-200/70 hover:bg-transparent dark:border-white/10">
-                                <TableHead className="text-slate-500">Date</TableHead>
-                                <TableHead className="text-slate-500">Clock in</TableHead>
-                                <TableHead className="text-slate-500">Clock-in photo</TableHead>
-                                <TableHead className="text-slate-500">Clock out</TableHead>
-                                <TableHead className="text-slate-500">Clock-out photo</TableHead>
-                                <TableHead className="text-slate-500">Worked</TableHead>
-                                <TableHead className="text-slate-500">Timezone</TableHead>
-                                <TableHead className="text-right text-slate-500">Status</TableHead>
+                                <TableHead className="text-slate-500">
+                                    Date
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Clock in
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Clock-in photo
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Clock out
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Clock-out photo
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Worked
+                                </TableHead>
+                                <TableHead className="text-slate-500">
+                                    Timezone
+                                </TableHead>
+                                <TableHead className="text-right text-slate-500">
+                                    Status
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {attendanceLogs.length === 0 ? (
                                 <TableRow className="border-slate-200/70 dark:border-white/10">
-                                    <TableCell colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
+                                    <TableCell
+                                        colSpan={8}
+                                        className="py-12 text-center text-slate-500 dark:text-slate-400"
+                                    >
                                         No attendance logs yet.
                                     </TableCell>
                                 </TableRow>
                             ) : (
                                 attendanceLogs.map((log) => (
-                                    <TableRow key={log.id} className="border-slate-200/70 dark:border-white/10">
+                                    <TableRow
+                                        key={log.id}
+                                        className="border-slate-200/70 dark:border-white/10"
+                                    >
                                         <TableCell className="text-slate-950 dark:text-white">
                                             {log.attendance_date}
                                         </TableCell>
                                         <TableCell className="text-slate-700 dark:text-slate-300">
-                                            {formatDateTime(log.clock_in_at, displayTimezone)}
+                                            {formatDateTime(
+                                                log.clock_in_at,
+                                                displayTimezone,
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <AttendancePhotoThumbnail
@@ -294,7 +372,10 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                                             />
                                         </TableCell>
                                         <TableCell className="text-slate-700 dark:text-slate-300">
-                                            {formatDateTime(log.clock_out_at, displayTimezone)}
+                                            {formatDateTime(
+                                                log.clock_out_at,
+                                                displayTimezone,
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <AttendancePhotoThumbnail
@@ -312,7 +393,13 @@ export default function PortalDtrIndex({ activity, reportOptions }) {
                                             {displayTimezone}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Badge variant={log.status === "active" ? "warning" : "success"}>
+                                            <Badge
+                                                variant={
+                                                    log.status === "active"
+                                                        ? "warning"
+                                                        : "success"
+                                                }
+                                            >
                                                 {log.status}
                                             </Badge>
                                         </TableCell>

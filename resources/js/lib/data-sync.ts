@@ -21,8 +21,13 @@ const scopeRules: ScopeRule[] = [
     {
         match: (url) =>
             url.includes("/api/leave-requests") ||
+            url.includes("/api/overtime-requests") ||
             url.includes("/api/portal/approvals"),
-        scopes: ["portal-leave-requests", "portal-approvals"],
+        scopes: [
+            "portal-leave-requests",
+            "portal-overtime-requests",
+            "portal-approvals",
+        ],
     },
     {
         match: (url) => url.includes("/api/employees"),
