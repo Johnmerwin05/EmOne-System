@@ -12,17 +12,23 @@ use App\Http\Controllers\PortalDtrPageController;
 use App\Http\Controllers\PortalApprovalPageController;
 use App\Http\Controllers\PortalLeaveRequestPageController;
 use App\Http\Controllers\PortalOvertimeRequestPageController;
+use App\Http\Controllers\PortalPayslipsPageController;
 use App\Http\Controllers\PortalDashboardController;
 use App\Http\Controllers\PortalDtrRecordsPageController;
 use App\Http\Controllers\PortalSchedulePageController;
 use App\Http\Controllers\PositionPageController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PayrollDeductionsPageController;
+use App\Http\Controllers\PayrollPayslipsPageController;
+use App\Http\Controllers\PayrollRunPageController;
 use App\Http\Controllers\RolePageController;
 use App\Http\Controllers\SectionPageController;
 use App\Http\Controllers\ScheduleAssignmentPageController;
 use App\Http\Controllers\SystemSettingPageController;
 use App\Http\Controllers\UserPageController;
+use App\Services\PayrollService;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Home/Index'))
@@ -47,61 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/portal/payslips', PortalPayslipsPageController::class)->name('portal.payslips');
+
     $placeholderPages = [
-        [
-            'path' => '/portal/payslips',
-            'name' => 'portal.payslips',
-            'title' => 'Portal Payslips',
-            'description' => 'Review employee-facing payslip releases, acknowledgements, and payroll document access.',
-            'eyebrow' => 'Portal workspace',
-            'breadcrumb' => ['Portal', 'Payslips'],
-            'moduleId' => 'portal',
-        ],
-        [
-            'path' => '/payroll/run',
-            'name' => 'payroll.run',
-            'title' => 'Payroll Run',
-            'description' => 'Prepare payroll cycle execution, run validation, and release management in the payroll workspace.',
-            'eyebrow' => 'Payroll workspace',
-            'breadcrumb' => ['Payroll', 'Payroll Run'],
-            'moduleId' => 'payroll',
-        ],
-        [
-            'path' => '/payroll/overtime',
-            'name' => 'payroll.overtime',
-            'title' => 'Payroll Overtime',
-            'description' => 'Review overtime figures flowing into payroll computation and adjustment scenarios.',
-            'eyebrow' => 'Payroll workspace',
-            'breadcrumb' => ['Payroll', 'Overtime'],
-            'moduleId' => 'payroll',
-        ],
-        [
-            'path' => '/payroll/deductions',
-            'name' => 'payroll.deductions',
-            'title' => 'Deductions',
-            'description' => 'Manage payroll deductions, schedules, and deduction-related configuration for future build-out.',
-            'eyebrow' => 'Payroll workspace',
-            'breadcrumb' => ['Payroll', 'Deductions'],
-            'moduleId' => 'payroll',
-        ],
-        [
-            'path' => '/payroll/benefits',
-            'name' => 'payroll.benefits',
-            'title' => 'Benefits',
-            'description' => 'Handle benefit enrollments, employer contributions, and payroll-side benefit processing.',
-            'eyebrow' => 'Payroll workspace',
-            'breadcrumb' => ['Payroll', 'Benefits'],
-            'moduleId' => 'payroll',
-        ],
-        [
-            'path' => '/payroll/payslips',
-            'name' => 'payroll.payslips',
-            'title' => 'Payroll Payslips',
-            'description' => 'Administer payroll-generated payslips, release windows, and distribution workflows.',
-            'eyebrow' => 'Payroll workspace',
-            'breadcrumb' => ['Payroll', 'Payslips'],
-            'moduleId' => 'payroll',
-        ],
         [
             'path' => '/onboarding',
             'name' => 'onboarding.index',
@@ -248,6 +202,32 @@ Route::middleware('auth')->group(function () {
             'moduleId' => $page['moduleId'],
         ]))->name($page['name']);
     }
+
+    Route::get('/payroll/run', PayrollRunPageController::class)->name('payroll.run');
+    Route::get('/payroll/deductions', PayrollDeductionsPageController::class)->name('payroll.deductions');
+    Route::get('/payroll/payslips', PayrollPayslipsPageController::class)->name('payroll.payslips');
+    Route::get('/payroll/overtime', function (Request $request, PayrollService $payrollService) {
+        $payrollService->authorizeAccess($request->user());
+
+        return Inertia::render('Shared/PlaceholderPage', [
+            'title' => 'Payroll Overtime',
+            'description' => 'Review overtime figures flowing into payroll computation and adjustment scenarios.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Overtime'],
+            'moduleId' => 'payroll',
+        ]);
+    })->name('payroll.overtime');
+    Route::get('/payroll/benefits', function (Request $request, PayrollService $payrollService) {
+        $payrollService->authorizeAccess($request->user());
+
+        return Inertia::render('Shared/PlaceholderPage', [
+            'title' => 'Benefits',
+            'description' => 'Handle benefit enrollments, employer contributions, and payroll-side benefit processing.',
+            'eyebrow' => 'Payroll workspace',
+            'breadcrumb' => ['Payroll', 'Benefits'],
+            'moduleId' => 'payroll',
+        ]);
+    })->name('payroll.benefits');
 
     Route::prefix('/hris/employees')->name('employees.')->group(function () {
         Route::get('/', [EmployeePageController::class, 'index'])->name('index');

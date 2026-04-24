@@ -80,6 +80,11 @@ class User extends Authenticatable
         return $this->hasRole('Timekeeper');
     }
 
+    public function isPayrollOfficer(): bool
+    {
+        return $this->hasRole('Payroll Officer');
+    }
+
     public function canManageWorkCalendar(): bool
     {
         return $this->hasAnyRoleName(['HR Officer', 'Admin', 'System Admin']);
@@ -98,5 +103,10 @@ class User extends Authenticatable
     public function canAccessAttendanceManagement(): bool
     {
         return $this->isTimekeeper() || $this->isAdminLike();
+    }
+
+    public function canAccessPayrollManagement(): bool
+    {
+        return $this->isAdminLike() || $this->isPayrollOfficer();
     }
 }

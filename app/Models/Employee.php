@@ -85,6 +85,16 @@ class Employee extends Model
         return $this->hasMany(EmployeeLeaveBalance::class);
     }
 
+    public function payrollRunItems(): HasMany
+    {
+        return $this->hasMany(PayrollRunItem::class);
+    }
+
+    public function payslips(): HasMany
+    {
+        return $this->hasMany(Payslip::class);
+    }
+
     public function scheduleAssignments(): BelongsToMany
     {
         return $this->belongsToMany(
